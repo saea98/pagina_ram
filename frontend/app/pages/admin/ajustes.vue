@@ -73,7 +73,6 @@ async function save() {
 
 <template>
   <div>
-    <h1>Ajustes</h1>
     <p class="admin-lede">Textos, fotos y datos de contacto del sitio.</p>
     <div class="admin-tabs" role="tablist">
       <button

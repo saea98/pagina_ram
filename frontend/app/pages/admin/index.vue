@@ -24,11 +24,10 @@ const maxWeek = Math.max(1, ...stats.leads_by_week.map((item) => item.count))
 
 <template>
   <div>
-    <h1>Inicio</h1>
     <div class="admin-chip-row">
-      <NuxtLink class="admin-chip" to="/admin/leads">Revisar mensajes</NuxtLink>
-      <NuxtLink class="admin-chip" to="/admin/portafolio">Portafolio</NuxtLink>
-      <NuxtLink class="admin-chip" to="/" target="_blank">Ver el sitio</NuxtLink>
+      <NuxtLink class="erp-primary" to="/admin/leads">Revisar mensajes</NuxtLink>
+      <NuxtLink class="erp-ghost" to="/admin/ajustes">Editar la página</NuxtLink>
+      <NuxtLink class="erp-ghost" to="/" target="_blank">Ver el sitio</NuxtLink>
     </div>
     <section class="admin-stats">
       <NuxtLink class="admin-stat" to="/admin/leads">

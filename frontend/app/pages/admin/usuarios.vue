@@ -51,20 +51,41 @@ async function reset(account: Account) {
 
 <template>
   <div>
-    <h1>Usuarios</h1>
-    <article v-for="account in accounts" :key="account.id" class="admin-card">
-      <div>
-        <strong>{{ account.full_name }}</strong>
-        <span
-          >{{ account.email }} · {{ account.role }} ·
-          {{ account.is_active ? 'Activo' : 'Inactivo' }}</span
-        >
-      </div>
-      <button class="admin-chip" type="button" @click="toggle(account)">
-        {{ account.is_active ? 'Desactivar' : 'Activar' }}
-      </button>
-      <button class="admin-chip" type="button" @click="reset(account)">Nueva contraseña</button>
-    </article>
+    <div v-if="accounts.length" class="erp-table-wrap">
+      <table class="erp-table">
+        <thead>
+          <tr>
+            <th>Nombre</th>
+            <th>Correo</th>
+            <th>Rol</th>
+            <th>Estado</th>
+            <th><span class="sr-only">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="account in accounts" :key="account.id">
+            <td>
+              <strong>{{ account.full_name }}</strong>
+            </td>
+            <td class="erp-muted">{{ account.email }}</td>
+            <td>{{ account.role === 'superadmin' ? 'Administración' : 'Estudio' }}</td>
+            <td>
+              <span class="erp-status" :data-status="account.is_active ? 'published' : 'hidden'">
+                {{ account.is_active ? 'Activo' : 'Inactivo' }}
+              </span>
+            </td>
+            <td>
+              <div class="erp-order">
+                <button class="erp-icon" type="button" @click="toggle(account)">
+                  {{ account.is_active ? 'Desactivar' : 'Activar' }}
+                </button>
+                <button class="erp-icon" type="button" @click="reset(account)">Contraseña</button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
     <h2>Nueva cuenta</h2>
     <form @submit.prevent="create">
       <label class="admin-field">Nombre <input v-model="form.full_name" required /></label>
