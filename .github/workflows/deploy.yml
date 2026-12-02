@@ -43,7 +43,7 @@ jobs:
           script_stop: true
           script: |
             set -euo pipefail
-            cd /home/saes98/cherry/cherry
+            cd /home/saea98/cherry/cherry
             git pull --ff-only
             cd infra
             ./scripts/deploy.sh "${{ steps.tag.outputs.tag }}"

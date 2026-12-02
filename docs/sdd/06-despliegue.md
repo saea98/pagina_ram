@@ -123,7 +123,7 @@ No uses `docker-compose.dev.yml` aquí: ese archivo publica 80, 443 y 8025.
 
 ```bash
 ssh deploy@servidor
-cd /home/saes98/cherry/cherry
+cd /home/saea98/cherry/cherry
 git pull
 cd infra
 docker compose -f docker-compose.yml -f docker-compose.server.yml up -d --build
