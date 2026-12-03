@@ -61,8 +61,8 @@
   inset: 12px auto 12px 12px;
   width: min(300px, calc(100vw - 48px));
   overflow: auto;
-  background: #fffaf6;
-  color: var(--ink);
+  background: var(--maroon);
+  color: var(--cream);
   border-radius: 22px;
   box-shadow: var(--shadow);
 }
@@ -82,13 +82,16 @@
   font-family: var(--font-serif);
   font-size: 1.55rem;
   line-height: 1;
-  color: var(--maroon);
+  color: var(--cream);
 }
 
 .admin-mark img {
   width: 36px;
   height: 32px;
   object-fit: contain;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--cream);
 }
 
 .admin-nav-search input {
@@ -96,17 +99,21 @@
   min-height: 42px;
   margin-bottom: 8px;
   padding: 0 14px;
-  border: 1px solid var(--line-light);
+  border: 1px solid rgba(255, 244, 235, 0.28);
   border-radius: 12px;
-  background: var(--cream);
-  color: var(--ink);
+  background: rgba(255, 244, 235, 0.08);
+  color: var(--cream);
   font: inherit;
   font-size: 16px;
 }
 
+.admin-nav-search input::placeholder {
+  color: rgba(255, 244, 235, 0.55);
+}
+
 .admin-group {
   margin: 16px 8px 4px;
-  color: rgba(61, 13, 17, 0.55);
+  color: rgba(255, 244, 235, 0.62);
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -122,9 +129,13 @@
   min-height: 42px;
   padding: 8px 12px;
   border-radius: 12px;
-  color: var(--maroon);
+  color: var(--cream);
   text-decoration: none;
   font-weight: 650;
+}
+
+.admin-nav a:hover {
+  background: rgba(255, 244, 235, 0.08);
 }
 
 .admin-nav-label {
@@ -145,9 +156,10 @@
   stroke-linecap: round;
 }
 
-.admin-nav a.is-active {
-  background: #f3e4dc;
-  color: var(--maroon);
+.admin-nav a.is-active,
+.admin-nav a.is-active:hover {
+  background: var(--cherry);
+  color: var(--cream);
 }
 
 .admin-badge {
@@ -167,7 +179,7 @@
   margin-top: 8px;
   background: transparent;
   border: 0;
-  color: var(--cherry);
+  color: var(--cream);
   cursor: pointer;
   text-align: left;
   font: inherit;
@@ -191,8 +203,13 @@
 }
 
 .admin-user small {
-  color: rgba(61, 13, 17, 0.62);
+  color: rgba(255, 244, 235, 0.68);
   font-size: 0.78rem;
+}
+
+.admin-nav .admin-avatar {
+  background: var(--cherry);
+  color: var(--cream);
 }
 
 .admin-avatar {
@@ -756,8 +773,8 @@ body:has(.admin-modal) {
     height: calc(100dvh - 32px);
     inset: auto;
     overflow: auto;
-    background: #fffaf6;
-    color: var(--ink);
+    background: var(--maroon);
+    color: var(--cream);
     border-radius: 22px;
     box-shadow: none;
   }
@@ -1011,9 +1028,8 @@ button.erp-name {
 
 .erp-status[data-status='failed'],
 .erp-status[data-status='high'] {
-  background: transparent;
-  color: var(--cherry);
-  box-shadow: inset 0 0 0 1px var(--cherry);
+  background: var(--cherry);
+  color: var(--cream);
 }
 
 .erp-order {
@@ -1083,6 +1099,20 @@ button.erp-name {
 .admin-stat {
   background: var(--cream);
   border: 1px solid rgba(61, 13, 17, 0.06);
+}
+
+.admin-stats .admin-stat:nth-child(1) {
+  background: var(--maroon);
+  border-color: transparent;
+  color: var(--cream);
+}
+
+.admin-stats .admin-stat:nth-child(1) small {
+  color: rgba(255, 244, 235, 0.78);
+}
+
+.admin-stats .admin-stat:nth-child(3) b {
+  color: var(--cherry);
 }
 
 .finance-note {
