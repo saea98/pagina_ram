@@ -1,14 +1,14 @@
 .admin-shell {
   min-height: 100dvh;
   padding: 12px;
-  background: #efe4dc;
+  background: var(--page);
   color: var(--ink);
   font-family: var(--font-sans);
 }
 
 .admin-content {
   min-width: 0;
-  background: #fffaf6;
+  background: var(--page);
   border-radius: 22px;
   min-height: calc(100dvh - 24px);
 }
@@ -22,7 +22,7 @@
   gap: 12px;
   min-height: 64px;
   padding: 8px 16px;
-  background: #fffaf6;
+  background: var(--page);
   color: var(--ink);
   border-bottom: 1px solid var(--line-light);
   border-radius: 22px 22px 0 0;
@@ -438,7 +438,7 @@ button.admin-card {
   align-items: center;
   margin-top: 8px;
   padding-top: 8px;
-  background: linear-gradient(#fffaf600, #fffaf6 30%);
+  background: linear-gradient(transparent, var(--page) 30%);
 }
 
 .admin-form-actions .admin-save {
