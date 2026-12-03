@@ -82,6 +82,16 @@ const agendaError = ref('')
 const earned = computed(() => finance.value?.projects.filter((item) => item.entries.length) ?? [])
 const openTasks = computed(() => agenda.value?.items ?? [])
 const overdueCount = computed(() => openTasks.value.filter((item) => item.overdue).length)
+const chartMax = computed(() => Math.max(...earned.value.map((item) => item.income_cents), 1))
+
+function barHeight(cents: number) {
+  if (cents <= 0) return '6%'
+  return `${Math.max(10, Math.round((cents / chartMax.value) * 100))}%`
+}
+
+function shortName(name: string) {
+  return name.length > 8 ? `${name.slice(0, 7)}…` : name
+}
 
 function money(cents: number) {
   return pesos.format(cents / 100)
@@ -156,171 +166,317 @@ await Promise.all([loadFinance(), loadAgenda(), loadPieces()])
 
 <template>
   <div>
-    <div class="erp-toolbar finance-toolbar">
-      <label class="admin-field">
-        <span>Mes</span>
-        <input v-model="month" type="month" />
+    <p v-if="financeError && !finance" class="admin-error admin-phone-only">{{ financeError }}</p>
+    <div v-if="finance" class="admin-phone-only">
+      <label class="phone-search">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="11" cy="11" r="6.5" />
+          <path d="M16 16.5L20 20.5" />
+        </svg>
+        <input v-model="month" type="month" aria-label="Mes" />
       </label>
-    </div>
 
-    <p v-if="financeError" class="admin-error">{{ financeError }}</p>
+      <p v-if="financeError" class="admin-error">{{ financeError }}</p>
 
-    <section v-if="finance" class="admin-stats">
-      <article class="admin-stat">
-        <span>Cobrado</span>
-        <b>{{ money(finance.settlement.income_cents) }}</b>
-        <small v-if="finance.settlement.income_cents">
-          Queda {{ money(finance.settlement.after_iva_cents) }} sin el IVA
-        </small>
-      </article>
-      <article class="admin-stat">
-        <span>Gastos</span>
-        <b>{{ money(finance.settlement.expense_cents) }}</b>
-      </article>
-      <article class="admin-stat">
-        <span>Ganancia</span>
-        <b :class="{ 'is-loss': finance.settlement.profit_cents < 0 }">
-          {{ money(finance.settlement.profit_cents) }}
-        </b>
-      </article>
-      <article class="admin-stat">
-        <span>Ahorro 10 %</span>
-        <b>{{ money(finance.settlement.savings_cents) }}</b>
-      </article>
-    </section>
-
-    <div class="dash-grid">
-      <section>
-        <div class="dash-head">
-          <h2>Lo ganado en {{ monthLabel(month) }}</h2>
-          <NuxtLink class="erp-ghost" to="/admin/finanzas">Ver finanzas</NuxtLink>
-        </div>
-        <p v-if="finance && !earned.length" class="admin-hint">
-          Este mes todavía no hay movimientos.
-        </p>
-        <div v-else-if="earned.length" class="erp-table-wrap">
-          <table class="erp-table">
-            <thead>
-              <tr>
-                <th>Proyecto</th>
-                <th>Ingresos</th>
-                <th>Queda sin IVA</th>
-                <th>Gastos</th>
-                <th>Ganancia</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="project in earned" :key="project.id">
-                <td>
-                  <strong>{{ project.name }}</strong>
-                  <div v-if="project.client_name" class="erp-muted">{{ project.client_name }}</div>
-                </td>
-                <td>{{ money(project.income_cents) }}</td>
-                <td>{{ money(project.after_iva_cents) }}</td>
-                <td>{{ money(project.expense_cents) }}</td>
-                <td :class="{ 'is-loss': project.profit_cents < 0 }">
-                  {{ money(project.profit_cents) }}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <template v-if="finance">
-          <div class="dash-head dash-split">
-            <h2>Lo que queda</h2>
-          </div>
-          <div class="erp-table-wrap">
-            <table class="erp-table">
-              <thead>
-                <tr>
-                  <th>Quién</th>
-                  <th>Cobrado</th>
-                  <th>Queda sin IVA</th>
-                  <th>Su parte del ISR</th>
-                  <th>Le queda</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="partner in finance.partners" :key="partner.key">
-                  <td>
-                    <strong>{{ partner.name }}</strong>
-                  </td>
-                  <td>{{ money(finance.settlement.sides[partner.key].collected_cents) }}</td>
-                  <td>{{ money(finance.settlement.sides[partner.key].after_iva_cents) }}</td>
-                  <td>{{ money(finance.settlement.sides[partner.key].isr_cents) }}</td>
-                  <td :class="{ 'is-loss': finance.settlement.sides[partner.key].net_cents < 0 }">
-                    {{ money(finance.settlement.sides[partner.key].net_cents) }}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <p class="finance-transfer">{{ finance.settlement.summary }}</p>
-          <p v-for="warning in finance.settlement.warnings" :key="warning" class="admin-error">
-            {{ warning }}
-          </p>
-        </template>
+      <section class="phone-kpis">
+        <article>
+          <span class="phone-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <circle cx="9" cy="8" r="3" />
+              <path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5S14 16 14.6 19" />
+              <circle cx="17" cy="9" r="2.2" />
+            </svg>
+          </span>
+          <b>{{ money(finance.settlement.income_cents) }}</b>
+          <span>Cobrado</span>
+          <small v-if="finance.settlement.income_cents">
+            Queda {{ money(finance.settlement.after_iva_cents) }}
+          </small>
+        </article>
+        <article>
+          <span class="phone-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M4 7h16l-1.2 11H5.2L4 7z" />
+              <path d="M8 7V5.5A2.5 2.5 0 0 1 10.5 3h3A2.5 2.5 0 0 1 16 5.5V7" />
+            </svg>
+          </span>
+          <b>{{ money(finance.settlement.expense_cents) }}</b>
+          <span>Gastos</span>
+        </article>
+        <article>
+          <span class="phone-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 16l5-5 3.5 3.5L20 6" />
+              <path d="M14 6h6v6" />
+            </svg>
+          </span>
+          <b :class="{ 'is-loss': finance.settlement.profit_cents < 0 }">
+            {{ money(finance.settlement.profit_cents) }}
+          </b>
+          <span>Ganancia</span>
+        </article>
+        <article>
+          <span class="phone-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 3v18" />
+              <path
+                d="M7 8.5c0-2 2-3.5 5-3.5s5 1.4 5 3.4-2 3.2-5 3.6-5 1.6-5 3.6 2.2 3.4 5 3.4 5-1.5 5-3.5"
+              />
+            </svg>
+          </span>
+          <b>{{ money(finance.settlement.savings_cents) }}</b>
+          <span>Ahorro 10%</span>
+        </article>
       </section>
 
-      <section>
-        <div class="dash-head">
+      <section class="phone-card">
+        <div class="phone-card-head">
+          <h2>Resumen</h2>
+          <span class="phone-pill">{{ monthLabel(month) }}</span>
+        </div>
+        <p v-if="!earned.length" class="admin-hint">Este mes todavía no hay movimientos.</p>
+        <div
+          v-else
+          class="phone-chart"
+          role="img"
+          :aria-label="`Ingresos por proyecto en ${monthLabel(month)}`"
+        >
+          <div class="phone-axis" aria-hidden="true">
+            <span>{{ money(chartMax) }}</span>
+            <span>{{ money(Math.round(chartMax / 2)) }}</span>
+            <span>{{ money(0) }}</span>
+          </div>
+          <div class="phone-bars">
+            <div v-for="project in earned" :key="project.id" class="phone-bar">
+              <span class="phone-track">
+                <i :style="{ height: barHeight(project.income_cents) }" />
+              </span>
+              <span>{{ shortName(project.name) }}</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="phone-card">
+        <div class="phone-card-head">
+          <h2>Lo que queda</h2>
+          <NuxtLink to="/admin/finanzas">Ver</NuxtLink>
+        </div>
+        <article v-for="partner in finance.partners" :key="partner.key" class="phone-row">
+          <span>
+            <strong>{{ partner.name }}</strong>
+            <small>
+              Cobrado {{ money(finance.settlement.sides[partner.key].collected_cents) }}
+            </small>
+          </span>
+          <b :class="{ 'is-loss': finance.settlement.sides[partner.key].net_cents < 0 }">
+            {{ money(finance.settlement.sides[partner.key].net_cents) }}
+          </b>
+        </article>
+        <p class="phone-note">{{ finance.settlement.summary }}</p>
+      </section>
+
+      <section class="phone-card">
+        <div class="phone-card-head">
           <h2>
             Pendientes
-            <span v-if="agenda" class="erp-muted">
-              {{ openTasks.length }}
-              <template v-if="overdueCount"> · {{ overdueCount }} vencidos</template>
-            </span>
+            <span v-if="agenda" class="phone-count">{{ openTasks.length }}</span>
           </h2>
-          <NuxtLink class="erp-ghost" to="/admin/agenda">Ver la agenda</NuxtLink>
+          <NuxtLink to="/admin/agenda">Ver</NuxtLink>
         </div>
         <p v-if="agendaError" class="admin-error">{{ agendaError }}</p>
         <p v-else-if="agenda && !openTasks.length" class="admin-hint">
           No hay pendientes abiertos.
         </p>
-        <div v-else-if="openTasks.length" class="erp-table-wrap">
-          <table class="erp-table dash-tasks">
-            <thead>
-              <tr>
-                <th></th>
-                <th>Artista</th>
-                <th>Pendiente</th>
-                <th>Fecha</th>
-                <th>Prioridad</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="item in openTasks" :key="item.id">
-                <td>
-                  <input
-                    class="agenda-check"
-                    type="checkbox"
-                    :checked="item.status === 'done'"
-                    :aria-label="`Marcar “${item.title}” como hecho`"
-                    @change="toggleDone(item)"
-                  />
-                </td>
-                <td>{{ item.artist_name }}</td>
-                <td>{{ item.title }}</td>
-                <td :class="{ 'is-loss': item.overdue }">
-                  {{ item.due_on ? when(item.due_on) : 'Sin fecha' }}
-                  <div v-if="item.overdue" class="erp-muted">Vencido</div>
-                </td>
-                <td>
-                  <span class="erp-status" :data-status="item.priority">
-                    {{ priorityLabels[item.priority] }}
-                  </span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <article v-for="item in openTasks" :key="item.id" class="phone-row">
+          <input
+            class="agenda-check"
+            type="checkbox"
+            :checked="item.status === 'done'"
+            :aria-label="`Marcar “${item.title}” como hecho`"
+            @change="toggleDone(item)"
+          />
+          <span>
+            <strong>{{ item.title }}</strong>
+            <small>
+              {{ item.artist_name }}
+              · {{ item.due_on ? when(item.due_on) : 'Sin fecha' }}
+            </small>
+          </span>
+          <em :class="{ 'is-loss': item.overdue }">{{ priorityLabels[item.priority] }}</em>
+        </article>
       </section>
     </div>
 
-    <template v-if="pieces.length">
-      <h2 class="dash-plays">Piezas más escuchadas</h2>
-      <p v-for="piece in pieces" :key="piece.title">{{ piece.title }} · {{ piece.plays }}</p>
-    </template>
+    <div class="admin-desk-only">
+      <div class="erp-toolbar finance-toolbar">
+        <label class="admin-field">
+          <span>Mes</span>
+          <input v-model="month" type="month" />
+        </label>
+      </div>
+
+      <p v-if="financeError" class="admin-error">{{ financeError }}</p>
+
+      <section v-if="finance" class="admin-stats">
+        <article class="admin-stat">
+          <span>Cobrado</span>
+          <b>{{ money(finance.settlement.income_cents) }}</b>
+          <small v-if="finance.settlement.income_cents">
+            Queda {{ money(finance.settlement.after_iva_cents) }} sin el IVA
+          </small>
+        </article>
+        <article class="admin-stat">
+          <span>Gastos</span>
+          <b>{{ money(finance.settlement.expense_cents) }}</b>
+        </article>
+        <article class="admin-stat">
+          <span>Ganancia</span>
+          <b :class="{ 'is-loss': finance.settlement.profit_cents < 0 }">
+            {{ money(finance.settlement.profit_cents) }}
+          </b>
+        </article>
+        <article class="admin-stat">
+          <span>Ahorro 10 %</span>
+          <b>{{ money(finance.settlement.savings_cents) }}</b>
+        </article>
+      </section>
+
+      <div class="dash-grid">
+        <section>
+          <div class="dash-head">
+            <h2>Lo ganado en {{ monthLabel(month) }}</h2>
+            <NuxtLink class="erp-ghost" to="/admin/finanzas">Ver finanzas</NuxtLink>
+          </div>
+          <p v-if="finance && !earned.length" class="admin-hint">
+            Este mes todavía no hay movimientos.
+          </p>
+          <div v-else-if="earned.length" class="erp-table-wrap">
+            <table class="erp-table">
+              <thead>
+                <tr>
+                  <th>Proyecto</th>
+                  <th>Ingresos</th>
+                  <th>Queda sin IVA</th>
+                  <th>Gastos</th>
+                  <th>Ganancia</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="project in earned" :key="project.id">
+                  <td>
+                    <strong>{{ project.name }}</strong>
+                    <div v-if="project.client_name" class="erp-muted">
+                      {{ project.client_name }}
+                    </div>
+                  </td>
+                  <td>{{ money(project.income_cents) }}</td>
+                  <td>{{ money(project.after_iva_cents) }}</td>
+                  <td>{{ money(project.expense_cents) }}</td>
+                  <td :class="{ 'is-loss': project.profit_cents < 0 }">
+                    {{ money(project.profit_cents) }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <template v-if="finance">
+            <div class="dash-head dash-split">
+              <h2>Lo que queda</h2>
+            </div>
+            <div class="erp-table-wrap">
+              <table class="erp-table">
+                <thead>
+                  <tr>
+                    <th>Quién</th>
+                    <th>Cobrado</th>
+                    <th>Queda sin IVA</th>
+                    <th>Su parte del ISR</th>
+                    <th>Le queda</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="partner in finance.partners" :key="partner.key">
+                    <td>
+                      <strong>{{ partner.name }}</strong>
+                    </td>
+                    <td>{{ money(finance.settlement.sides[partner.key].collected_cents) }}</td>
+                    <td>{{ money(finance.settlement.sides[partner.key].after_iva_cents) }}</td>
+                    <td>{{ money(finance.settlement.sides[partner.key].isr_cents) }}</td>
+                    <td :class="{ 'is-loss': finance.settlement.sides[partner.key].net_cents < 0 }">
+                      {{ money(finance.settlement.sides[partner.key].net_cents) }}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="finance-transfer">{{ finance.settlement.summary }}</p>
+            <p v-for="warning in finance.settlement.warnings" :key="warning" class="admin-error">
+              {{ warning }}
+            </p>
+          </template>
+        </section>
+
+        <section>
+          <div class="dash-head">
+            <h2>
+              Pendientes
+              <span v-if="agenda" class="erp-muted">
+                {{ openTasks.length }}
+                <template v-if="overdueCount"> · {{ overdueCount }} vencidos</template>
+              </span>
+            </h2>
+            <NuxtLink class="erp-ghost" to="/admin/agenda">Ver la agenda</NuxtLink>
+          </div>
+          <p v-if="agendaError" class="admin-error">{{ agendaError }}</p>
+          <p v-else-if="agenda && !openTasks.length" class="admin-hint">
+            No hay pendientes abiertos.
+          </p>
+          <div v-else-if="openTasks.length" class="erp-table-wrap">
+            <table class="erp-table dash-tasks">
+              <thead>
+                <tr>
+                  <th></th>
+                  <th>Artista</th>
+                  <th>Pendiente</th>
+                  <th>Fecha</th>
+                  <th>Prioridad</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="item in openTasks" :key="item.id">
+                  <td>
+                    <input
+                      class="agenda-check"
+                      type="checkbox"
+                      :checked="item.status === 'done'"
+                      :aria-label="`Marcar “${item.title}” como hecho`"
+                      @change="toggleDone(item)"
+                    />
+                  </td>
+                  <td>{{ item.artist_name }}</td>
+                  <td>{{ item.title }}</td>
+                  <td :class="{ 'is-loss': item.overdue }">
+                    {{ item.due_on ? when(item.due_on) : 'Sin fecha' }}
+                    <div v-if="item.overdue" class="erp-muted">Vencido</div>
+                  </td>
+                  <td>
+                    <span class="erp-status" :data-status="item.priority">
+                      {{ priorityLabels[item.priority] }}
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <template v-if="pieces.length">
+        <h2 class="dash-plays">Piezas más escuchadas</h2>
+        <p v-for="piece in pieces" :key="piece.title">{{ piece.title }} · {{ piece.plays }}</p>
+      </template>
+    </div>
   </div>
 </template>

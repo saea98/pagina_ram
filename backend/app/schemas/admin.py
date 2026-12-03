@@ -337,6 +337,7 @@ class UserCreateIn(BaseModel):
 class UserPatchIn(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
+    email: str | None = Field(default=None, min_length=3, max_length=200)
     full_name: str | None = None
     role: UserRole | None = None
     is_active: bool | None = None

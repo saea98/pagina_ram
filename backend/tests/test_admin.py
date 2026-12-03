@@ -181,6 +181,33 @@ async def test_lock_and_password_reset(client: AsyncClient) -> None:
     assert again.status_code == 200
     await _login(client)
     headers = _csrf(client)
+    new_email = f"edit-{uuid.uuid4().hex[:8]}@cherrystudios.test"
+    renamed = await client.patch(
+        f"/api/v1/admin/users/{user_id}",
+        headers=headers,
+        json={"email": new_email},
+    )
+    assert renamed.status_code == 200
+    assert renamed.json()["email"] == new_email
+    changed = await client.post(
+        f"/api/v1/admin/users/{user_id}/password",
+        headers=headers,
+        json={"new_password": "clave-editada-1"},
+    )
+    assert changed.status_code == 204
+    entered = await client.post(
+        "/api/v1/auth/login",
+        json={"email": new_email, "password": "clave-editada-1"},
+    )
+    assert entered.status_code == 200
+    await _login(client)
+    headers = _csrf(client)
+    taken = await client.patch(
+        f"/api/v1/admin/users/{user_id}",
+        headers=headers,
+        json={"email": get_settings().seed_admin_email},
+    )
+    assert taken.status_code == 409
     removed = await client.patch(
         f"/api/v1/admin/users/{user_id}",
         headers=headers,

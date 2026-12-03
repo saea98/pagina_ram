@@ -74,6 +74,15 @@ const items = computed(() => {
   })
 })
 
+const tabs = computed(() =>
+  catalog.filter((item) => item.to !== '/admin/usuarios' || user.value?.role === 'superadmin'),
+)
+
+function tabLabel(item: NavItem) {
+  if (item.to === '/admin/ajustes') return 'Página'
+  return item.label
+}
+
 const groups = computed(() => [...new Set(items.value.map((item) => item.group))])
 
 const inSite = computed(() => siteRoots.some((root) => route.path.startsWith(root)))
@@ -204,12 +213,17 @@ async function logout() {
     </aside>
     <div class="admin-content">
       <header class="admin-top">
+        <p class="admin-phone-brand">
+          <img src="/brand/logo-cherries.png" alt="" width="28" height="28" />
+          <span>Cherry</span>
+        </p>
         <button class="admin-menu" type="button" @click="open = true">Menú</button>
         <p class="admin-brand">{{ here }}</p>
+        <button class="admin-phone-out" type="button" @click="logout">Salir</button>
       </header>
       <main class="admin-main">
         <p v-if="toast" class="admin-toast" role="status">{{ toast }}</p>
-        <header class="erp-head">
+        <header class="erp-head" :class="{ 'is-home': route.path === '/admin' }">
           <div>
             <p v-if="isDetail" class="admin-kicker">{{ here }}</p>
             <h1 v-else class="admin-title">{{ here }}</h1>
@@ -220,5 +234,37 @@ async function logout() {
         <slot />
       </main>
     </div>
+    <nav class="admin-tabbar" aria-label="Secciones">
+      <NuxtLink
+        v-for="item in tabs"
+        :key="item.to"
+        :to="item.to"
+        :class="{ 'is-active': active(item) }"
+      >
+        <svg v-if="item.icon === 'home'" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="3" width="7" height="7" rx="1.5" />
+          <rect x="3" y="14" width="7" height="7" rx="1.5" />
+          <rect x="14" y="14" width="7" height="7" rx="1.5" />
+        </svg>
+        <svg v-else-if="item.icon === 'agenda'" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="4" y="5" width="16" height="15" rx="2" />
+          <path d="M8 3v4M16 3v4M4 10h16" />
+        </svg>
+        <svg v-else-if="item.icon === 'money'" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="6" width="18" height="12" rx="2" />
+          <path d="M3 10h18" />
+        </svg>
+        <svg v-else-if="item.icon === 'site'" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 7h16l-1.2 11H5.2L4 7z" />
+          <path d="M8 7V5.5A2.5 2.5 0 0 1 10.5 3h3A2.5 2.5 0 0 1 16 5.5V7" />
+        </svg>
+        <svg v-else viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="8" r="3.2" />
+          <path d="M5 19.5c.8-3.2 3.2-4.8 7-4.8s6.2 1.6 7 4.8" />
+        </svg>
+        <span>{{ tabLabel(item) }}</span>
+      </NuxtLink>
+    </nav>
   </div>
 </template>

@@ -1,4 +1,4 @@
-from app.core.errors import Conflict, Forbidden, NotFound
+from app.core.errors import AppError, Conflict, Forbidden, NotFound
 from app.core.security import hash_password
 from app.models.enums import UserRole
 from app.models.users import User
@@ -39,6 +39,14 @@ async def update_user(
     if user is None:
         raise NotFound("No encontramos a esa persona.")
     data = body.model_dump(exclude_unset=True)
+    if "email" in data:
+        email = str(data["email"]).strip().lower()
+        if "@" not in email or email.startswith("@") or email.endswith("@"):
+            raise AppError("Escribe un correo válido.")
+        taken = await session.scalar(select(User).where(User.email == email, User.id != user.id))
+        if taken is not None:
+            raise Conflict("Ese correo ya tiene una cuenta.")
+        data["email"] = email
     if user.id == actor.id and data.get("is_active") is False:
         raise Forbidden("No puedes desactivar tu propia cuenta.")
     if data.get("role") is UserRole.ADMIN and user.role is UserRole.SUPERADMIN:
