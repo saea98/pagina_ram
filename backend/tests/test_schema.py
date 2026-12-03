@@ -23,6 +23,7 @@ EXPECTED_TABLES = {
     "jobs",
     "studio_projects",
     "ledger_entries",
+    "agenda_items",
 }
 
 

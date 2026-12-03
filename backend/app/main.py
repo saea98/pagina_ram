@@ -7,6 +7,7 @@ from app.core.errors import register_exception_handlers
 from app.core.http_cache import PublicCacheMiddleware
 from app.core.logging import configure_logging
 from app.core.ratelimit import register_rate_limit
+from app.routers.admin_agenda import router as admin_agenda_router
 from app.routers.admin_api import router as admin_router
 from app.routers.admin_finance import router as admin_finance_router
 from app.routers.auth import router as auth_router
@@ -38,6 +39,7 @@ def create_app() -> FastAPI:
     application.include_router(leads_router)
     application.include_router(admin_router)
     application.include_router(admin_finance_router)
+    application.include_router(admin_agenda_router)
     return application
 
 

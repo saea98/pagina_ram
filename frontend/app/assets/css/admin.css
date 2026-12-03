@@ -936,6 +936,14 @@ body:has(.admin-modal) {
   text-decoration: none;
 }
 
+button.erp-name {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
 .erp-name:hover {
   color: var(--cherry);
 }
@@ -968,13 +976,16 @@ body:has(.admin-modal) {
 
 .erp-status[data-status='published'],
 .erp-status[data-status='won'],
-.erp-status[data-status='ready'] {
+.erp-status[data-status='ready'],
+.erp-status[data-status='done'] {
   background: var(--maroon);
   color: var(--cream);
 }
 
 .erp-status[data-status='hidden'],
-.erp-status[data-status='lost'] {
+.erp-status[data-status='lost'],
+.erp-status[data-status='cancelled'],
+.erp-status[data-status='low'] {
   background: transparent;
   color: rgba(61, 13, 17, 0.7);
   box-shadow: inset 0 0 0 1px var(--line-light);
@@ -983,12 +994,15 @@ body:has(.admin-modal) {
 .erp-status[data-status='contacted'],
 .erp-status[data-status='quoted'],
 .erp-status[data-status='processing'],
-.erp-status[data-status='uploaded'] {
+.erp-status[data-status='uploaded'],
+.erp-status[data-status='in_progress'],
+.erp-status[data-status='waiting'] {
   background: var(--page);
   color: var(--maroon);
 }
 
-.erp-status[data-status='failed'] {
+.erp-status[data-status='failed'],
+.erp-status[data-status='high'] {
   background: transparent;
   color: var(--cherry);
   box-shadow: inset 0 0 0 1px var(--cherry);
@@ -1132,6 +1146,27 @@ body:has(.admin-modal) {
 
 .is-loss {
   color: var(--cherry);
+}
+
+.agenda-check {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--cherry);
+}
+
+.agenda-title.is-done {
+  color: rgba(61, 13, 17, 0.55);
+  text-decoration: line-through;
+}
+
+.agenda-status {
+  min-height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--line-light);
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  font-weight: 700;
 }
 
 .is-open td {

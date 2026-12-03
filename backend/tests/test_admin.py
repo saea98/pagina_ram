@@ -305,3 +305,59 @@ async def test_finance_month_records_income_expense_and_resico(client: AsyncClie
     assert removed.status_code == 204
     gone = await client.get("/api/v1/admin/finance", params={"month": "2099-01"})
     assert all(item["id"] != project_id for item in gone.json()["projects"])
+
+
+async def test_agenda_keeps_artist_tasks_apart_from_leads(client: AsyncClient) -> None:
+    denied = await client.get("/api/v1/admin/agenda")
+    assert denied.status_code == 401
+    logged = await _login(client)
+    assert logged.status_code == 200
+    headers = _csrf(client)
+    existing = await client.get(
+        "/api/v1/admin/agenda",
+        params={"status": "all", "artist": "Artista prueba agenda"},
+    )
+    assert existing.status_code == 200
+    for item in existing.json()["items"]:
+        removed = await client.delete(f"/api/v1/admin/agenda/{item['id']}", headers=headers)
+        assert removed.status_code == 204
+    created = await client.post(
+        "/api/v1/admin/agenda",
+        headers=headers,
+        json={
+            "artist_name": "Artista prueba agenda",
+            "title": "Mandar la mezcla",
+            "notes": "  ",
+            "due_on": "2020-01-01",
+            "priority": "high",
+        },
+    )
+    assert created.status_code == 201
+    item_id = created.json()["id"]
+    listed = await client.get("/api/v1/admin/agenda", params={"artist": "Artista prueba agenda"})
+    assert listed.status_code == 200
+    body = listed.json()
+    assert body["items"][0]["id"] == item_id
+    assert body["items"][0]["notes"] is None
+    assert body["items"][0]["overdue"] is True
+    assert body["items"][0]["status"] == "pending"
+    overdue = await client.get(
+        "/api/v1/admin/agenda",
+        params={"status": "overdue", "artist": "Artista prueba agenda"},
+    )
+    assert overdue.json()["items"][0]["id"] == item_id
+    done = await client.patch(
+        f"/api/v1/admin/agenda/{item_id}",
+        headers=headers,
+        json={"status": "done"},
+    )
+    assert done.status_code == 204
+    hidden = await client.get("/api/v1/admin/agenda", params={"artist": "Artista prueba agenda"})
+    assert hidden.json()["items"] == []
+    finished = await client.get(
+        "/api/v1/admin/agenda",
+        params={"status": "done", "artist": "Artista prueba agenda"},
+    )
+    assert finished.json()["items"][0]["overdue"] is False
+    removed = await client.delete(f"/api/v1/admin/agenda/{item_id}", headers=headers)
+    assert removed.status_code == 204

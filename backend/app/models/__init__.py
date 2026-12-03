@@ -1,5 +1,6 @@
 """ORM models for the Phase 1 schema."""
 
+from app.models.agenda import AgendaItem
 from app.models.auth import PasswordResetToken, PreviewToken, RefreshToken
 from app.models.base import Base
 from app.models.content import (
@@ -21,6 +22,7 @@ from app.models.media import MediaAsset
 from app.models.users import SiteSettings, User
 
 __all__ = [
+    "AgendaItem",
     "Base",
     "BioLink",
     "BioLinkClick",

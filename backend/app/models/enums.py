@@ -79,6 +79,20 @@ class LedgerKind(enum.StrEnum):
     EXPENSE = "expense"
 
 
+class AgendaStatus(enum.StrEnum):
+    PENDING = "pending"
+    IN_PROGRESS = "in_progress"
+    WAITING = "waiting"
+    DONE = "done"
+    CANCELLED = "cancelled"
+
+
+class AgendaPriority(enum.StrEnum):
+    HIGH = "high"
+    MEDIUM = "medium"
+    LOW = "low"
+
+
 def pg_enum(enum_cls: type[enum.StrEnum], name: str) -> Enum:
     return Enum(
         enum_cls,
@@ -101,3 +115,5 @@ JOB_TYPE = pg_enum(JobType, "job_type")
 JOB_STATUS = pg_enum(JobStatus, "job_status")
 STUDIO_PARTNER = pg_enum(StudioPartner, "studio_partner")
 LEDGER_KIND = pg_enum(LedgerKind, "ledger_kind")
+AGENDA_STATUS = pg_enum(AgendaStatus, "agenda_status")
+AGENDA_PRIORITY = pg_enum(AgendaPriority, "agenda_priority")

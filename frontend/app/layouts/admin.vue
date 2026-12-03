@@ -25,7 +25,7 @@ interface NavItem {
   label: string
   group: string
   keywords: string
-  icon: 'home' | 'inbox' | 'money' | 'site' | 'users'
+  icon: 'home' | 'inbox' | 'agenda' | 'money' | 'site' | 'users'
 }
 
 const catalog: NavItem[] = [
@@ -42,6 +42,13 @@ const catalog: NavItem[] = [
     group: 'Operación',
     keywords: 'leads contacto clientes',
     icon: 'inbox',
+  },
+  {
+    to: '/admin/agenda',
+    label: 'Agenda',
+    group: 'Operación',
+    keywords: 'pendientes artistas tareas fechas calendario',
+    icon: 'agenda',
   },
   {
     to: '/admin/finanzas',
@@ -83,6 +90,7 @@ const isDetail = computed(() => route.path.split('/').filter(Boolean).length >= 
 const here = computed(() => {
   if (route.path.startsWith('/admin/usuarios')) return 'Cuentas'
   if (route.path.startsWith('/admin/leads')) return 'Mensajes'
+  if (route.path.startsWith('/admin/agenda')) return 'Agenda'
   if (route.path.startsWith('/admin/finanzas')) return 'Finanzas'
   if (inSite.value) return 'Página web'
   return 'Inicio'
@@ -184,6 +192,10 @@ async function logout() {
               <svg v-else-if="item.icon === 'inbox'" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M4 6h16v12H4z" />
                 <path d="M4 13h4l2 2h4l2-2h4" />
+              </svg>
+              <svg v-else-if="item.icon === 'agenda'" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="4" y="5" width="16" height="15" rx="2" />
+                <path d="M8 3v4M16 3v4M4 10h16" />
               </svg>
               <svg v-else-if="item.icon === 'money'" viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="3" y="6" width="18" height="12" rx="2" />
