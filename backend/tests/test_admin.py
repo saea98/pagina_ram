@@ -235,3 +235,72 @@ async def test_lead_inbox(client: AsyncClient) -> None:
         params={"confirm": "true"},
     )
     assert gone.status_code == 204
+
+
+async def test_finance_month_records_income_expense_and_resico(client: AsyncClient) -> None:
+    denied = await client.get("/api/v1/admin/finance")
+    assert denied.status_code == 401
+    logged = await _login(client)
+    assert logged.status_code == 200
+    headers = _csrf(client)
+    bad_month = await client.get("/api/v1/admin/finance", params={"month": "marzo"})
+    assert bad_month.status_code == 400
+    existing = await client.get("/api/v1/admin/finance", params={"month": "2099-01"})
+    assert existing.status_code == 200
+    for project in existing.json()["projects"]:
+        if project["name"] != "Proyecto de prueba 2099":
+            continue
+        removed = await client.delete(
+            f"/api/v1/admin/finance/projects/{project['id']}",
+            headers=headers,
+        )
+        assert removed.status_code == 204
+    created = await client.post(
+        "/api/v1/admin/finance/projects",
+        headers=headers,
+        json={"name": "Proyecto de prueba 2099", "client_name": "  "},
+    )
+    assert created.status_code == 201
+    project_id = created.json()["id"]
+    income = await client.post(
+        f"/api/v1/admin/finance/projects/{project_id}/entries",
+        headers=headers,
+        json={
+            "kind": "income",
+            "amount": "40000.00",
+            "occurred_on": "2099-01-15",
+            "partner": "chemita",
+            "concept": "Anticipo",
+        },
+    )
+    assert income.status_code == 201
+    expense = await client.post(
+        f"/api/v1/admin/finance/projects/{project_id}/entries",
+        headers=headers,
+        json={
+            "kind": "expense",
+            "amount": "10000",
+            "occurred_on": "2099-01-16",
+            "partner": "chemita",
+            "concept": "Músicos",
+        },
+    )
+    assert expense.status_code == 201
+    report = await client.get("/api/v1/admin/finance", params={"month": "2099-01"})
+    assert report.status_code == 200
+    body = report.json()
+    project = next(item for item in body["projects"] if item["id"] == project_id)
+    assert project["client_name"] is None
+    assert project["profit_cents"] == 3_000_000
+    assert body["settlement"]["savings_cents"] == 300_000
+    assert body["settlement"]["sides"]["chemita"]["isr_cents"] == 44_000
+    assert body["settlement"]["sides"]["chemita"]["rate_label"] == "1.10%"
+    assert body["settlement"]["transfer"]["from_partner"] == "chemita"
+    assert body["settlement"]["transfer"]["amount_cents"] == 1_350_000
+    removed = await client.delete(
+        f"/api/v1/admin/finance/projects/{project_id}",
+        headers=headers,
+    )
+    assert removed.status_code == 204
+    gone = await client.get("/api/v1/admin/finance", params={"month": "2099-01"})
+    assert all(item["id"] != project_id for item in gone.json()["projects"])

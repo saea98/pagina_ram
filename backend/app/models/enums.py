@@ -69,6 +69,16 @@ class JobStatus(enum.StrEnum):
     FAILED = "failed"
 
 
+class StudioPartner(enum.StrEnum):
+    CHEMITA = "chemita"
+    RAMZY = "ramzy"
+
+
+class LedgerKind(enum.StrEnum):
+    INCOME = "income"
+    EXPENSE = "expense"
+
+
 def pg_enum(enum_cls: type[enum.StrEnum], name: str) -> Enum:
     return Enum(
         enum_cls,
@@ -89,3 +99,5 @@ LEAD_EVENT_TYPE = pg_enum(LeadEventType, "lead_event_type")
 PLAY_EVENT_TYPE = pg_enum(PlayEventType, "play_event_type")
 JOB_TYPE = pg_enum(JobType, "job_type")
 JOB_STATUS = pg_enum(JobStatus, "job_status")
+STUDIO_PARTNER = pg_enum(StudioPartner, "studio_partner")
+LEDGER_KIND = pg_enum(LedgerKind, "ledger_kind")

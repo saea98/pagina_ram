@@ -21,6 +21,8 @@ EXPECTED_TABLES = {
     "lead_events",
     "play_events",
     "jobs",
+    "studio_projects",
+    "ledger_entries",
 }
 
 

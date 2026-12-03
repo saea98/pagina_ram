@@ -26,6 +26,7 @@ const maxWeek = Math.max(1, ...stats.leads_by_week.map((item) => item.count))
   <div>
     <div class="admin-chip-row">
       <NuxtLink class="erp-primary" to="/admin/leads">Revisar mensajes</NuxtLink>
+      <NuxtLink class="erp-ghost" to="/admin/finanzas">Ver el reparto</NuxtLink>
       <NuxtLink class="erp-ghost" to="/admin/ajustes">Editar la página</NuxtLink>
       <NuxtLink class="erp-ghost" to="/" target="_blank">Ver el sitio</NuxtLink>
     </div>

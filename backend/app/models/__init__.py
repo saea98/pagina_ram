@@ -14,6 +14,7 @@ from app.models.content import (
     TeamMember,
     Testimonial,
 )
+from app.models.finance import LedgerEntry, StudioProject
 from app.models.jobs import Job
 from app.models.leads import Lead, LeadEvent
 from app.models.media import MediaAsset
@@ -27,6 +28,7 @@ __all__ = [
     "Job",
     "Lead",
     "LeadEvent",
+    "LedgerEntry",
     "MediaAsset",
     "PasswordResetToken",
     "PlayEvent",
@@ -37,6 +39,7 @@ __all__ = [
     "RefreshToken",
     "Service",
     "SiteSettings",
+    "StudioProject",
     "TeamMember",
     "Testimonial",
     "User",
