@@ -292,6 +292,10 @@ async def test_finance_month_records_income_expense_and_resico(client: AsyncClie
     project = next(item for item in body["projects"] if item["id"] == project_id)
     assert project["client_name"] is None
     assert project["profit_cents"] == 3_000_000
+    assert project["iva_cents"] == 551_724
+    assert project["after_iva_cents"] == 3_448_276
+    assert body["settlement"]["after_iva_cents"] == 3_448_276
+    assert body["settlement"]["sides"]["chemita"]["after_iva_cents"] == 3_448_276
     assert body["settlement"]["savings_cents"] == 300_000
     assert body["settlement"]["sides"]["chemita"]["isr_cents"] == 22_000
     assert body["settlement"]["sides"]["ramzy"]["isr_cents"] == 22_000

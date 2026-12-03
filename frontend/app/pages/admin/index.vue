@@ -12,6 +12,7 @@ interface Project {
   name: string
   client_name: string | null
   income_cents: number
+  after_iva_cents: number
   expense_cents: number
   profit_cents: number
   entries: { id: string }[]
@@ -19,6 +20,7 @@ interface Project {
 
 interface Side {
   collected_cents: number
+  after_iva_cents: number
   isr_cents: number
   net_cents: number
 }
@@ -29,6 +31,8 @@ interface FinanceMonth {
   projects: Project[]
   settlement: {
     income_cents: number
+    iva_cents: number
+    after_iva_cents: number
     expense_cents: number
     profit_cents: number
     savings_cents: number
@@ -163,8 +167,11 @@ await Promise.all([loadFinance(), loadAgenda(), loadPieces()])
 
     <section v-if="finance" class="admin-stats">
       <article class="admin-stat">
-        <span>Cobrado sin IVA</span>
+        <span>Cobrado</span>
         <b>{{ money(finance.settlement.income_cents) }}</b>
+        <small v-if="finance.settlement.income_cents">
+          Queda {{ money(finance.settlement.after_iva_cents) }} sin el IVA
+        </small>
       </article>
       <article class="admin-stat">
         <span>Gastos</span>
@@ -197,6 +204,7 @@ await Promise.all([loadFinance(), loadAgenda(), loadPieces()])
               <tr>
                 <th>Proyecto</th>
                 <th>Ingresos</th>
+                <th>Queda sin IVA</th>
                 <th>Gastos</th>
                 <th>Ganancia</th>
               </tr>
@@ -208,6 +216,7 @@ await Promise.all([loadFinance(), loadAgenda(), loadPieces()])
                   <div v-if="project.client_name" class="erp-muted">{{ project.client_name }}</div>
                 </td>
                 <td>{{ money(project.income_cents) }}</td>
+                <td>{{ money(project.after_iva_cents) }}</td>
                 <td>{{ money(project.expense_cents) }}</td>
                 <td :class="{ 'is-loss': project.profit_cents < 0 }">
                   {{ money(project.profit_cents) }}
@@ -227,6 +236,7 @@ await Promise.all([loadFinance(), loadAgenda(), loadPieces()])
                 <tr>
                   <th>Quién</th>
                   <th>Cobrado</th>
+                  <th>Queda sin IVA</th>
                   <th>Su parte del ISR</th>
                   <th>Le queda</th>
                 </tr>
@@ -237,6 +247,7 @@ await Promise.all([loadFinance(), loadAgenda(), loadPieces()])
                     <strong>{{ partner.name }}</strong>
                   </td>
                   <td>{{ money(finance.settlement.sides[partner.key].collected_cents) }}</td>
+                  <td>{{ money(finance.settlement.sides[partner.key].after_iva_cents) }}</td>
                   <td>{{ money(finance.settlement.sides[partner.key].isr_cents) }}</td>
                   <td :class="{ 'is-loss': finance.settlement.sides[partner.key].net_cents < 0 }">
                     {{ money(finance.settlement.sides[partner.key].net_cents) }}

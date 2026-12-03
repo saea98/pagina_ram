@@ -636,6 +636,14 @@ body:has(.admin-modal) {
   font-size: 2rem;
 }
 
+.admin-stat small {
+  display: block;
+  margin-top: 6px;
+  color: rgba(61, 13, 17, 0.62);
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
 .admin-bar {
   display: grid;
   grid-template-columns: 7rem 1fr auto;

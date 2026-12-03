@@ -34,6 +34,8 @@ class EntryOut(BaseModel):
     id: UUID
     kind: Kind
     amount_cents: int
+    iva_cents: int | None = None
+    after_iva_cents: int | None = None
     occurred_on: date
     partner: PartnerKey
     concept: str
@@ -44,6 +46,8 @@ class ProjectOut(BaseModel):
     name: str
     client_name: str | None
     income_cents: int
+    iva_cents: int
+    after_iva_cents: int
     expense_cents: int
     profit_cents: int
     savings_cents: int
@@ -60,6 +64,7 @@ class PartnerOut(BaseModel):
 class SideOut(BaseModel):
     collected_cents: int
     expenses_cents: int
+    after_iva_cents: int
     rate_label: str
     isr_cents: int
     share_cents: int
@@ -75,6 +80,8 @@ class TransferOut(BaseModel):
 
 class SettlementOut(BaseModel):
     income_cents: int
+    iva_cents: int
+    after_iva_cents: int
     expense_cents: int
     profit_cents: int
     savings_cents: int

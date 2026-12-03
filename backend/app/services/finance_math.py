@@ -16,6 +16,9 @@ FULL_NAMES: dict[PartnerKey, str] = {
 }
 
 SAVINGS_RATE = Decimal("0.10")
+# El precio cobrado ya incluye IVA del 16 %: el impuesto es 16/116 del precio.
+_IVA_INCLUDED = Decimal(16)
+_IVA_GROSS = Decimal(116)
 # Tabla mensual del art. 113-E LISR. La tasa aplica a todo lo cobrado del mes.
 _BRACKETS: tuple[tuple[int, Decimal], ...] = (
     (2_500_000, Decimal("0.01")),
@@ -43,12 +46,16 @@ class BookSplit:
     share_cents: Mapping[PartnerKey, int]
     collected_cents: Mapping[PartnerKey, int]
     expenses_by_partner: Mapping[PartnerKey, int]
+    iva_cents: int
+    after_iva_cents: int
+    after_iva_by_partner: Mapping[PartnerKey, int]
 
 
 @dataclass(frozen=True)
 class Side:
     collected_cents: int
     expenses_cents: int
+    after_iva_cents: int
     rate: Decimal
     isr_cents: int
     share_cents: int
@@ -71,6 +78,8 @@ class Transfer:
 @dataclass(frozen=True)
 class Settlement:
     income_cents: int
+    iva_cents: int
+    after_iva_cents: int
     expense_cents: int
     profit_cents: int
     savings_cents: int
@@ -79,6 +88,18 @@ class Settlement:
     transfer: Transfer | None
     summary: str
     warnings: tuple[str, ...]
+
+
+def included_iva(amount_cents: int) -> tuple[int, int]:
+    """Separa el IVA de un precio que ya lo incluye y devuelve (iva, lo que queda)."""
+    if amount_cents <= 0:
+        return 0, 0
+    iva = int(
+        (Decimal(amount_cents) * _IVA_INCLUDED / _IVA_GROSS).quantize(
+            Decimal(1), rounding=ROUND_HALF_UP
+        )
+    )
+    return iva, amount_cents - iva
 
 
 def resico_rate(collected_cents: int) -> Decimal:
@@ -99,9 +120,14 @@ def mxn(cents: int) -> str:
 def split_book(movements: Sequence[Movement]) -> BookSplit:
     collected = {partner: 0 for partner in PARTNERS}
     paid = {partner: 0 for partner in PARTNERS}
+    after_iva = {partner: 0 for partner in PARTNERS}
+    iva_cents = 0
     for movement in movements:
         if movement.kind == "income":
             collected[movement.partner] += movement.amount_cents
+            tax, remains = included_iva(movement.amount_cents)
+            iva_cents += tax
+            after_iva[movement.partner] += remains
         else:
             paid[movement.partner] += movement.amount_cents
     income = sum(collected.values())
@@ -117,6 +143,9 @@ def split_book(movements: Sequence[Movement]) -> BookSplit:
         share_cents=shares,
         collected_cents=collected,
         expenses_by_partner=paid,
+        iva_cents=iva_cents,
+        after_iva_cents=sum(after_iva.values()),
+        after_iva_by_partner=after_iva,
     )
 
 
@@ -128,6 +157,10 @@ def settle_books(books: Sequence[BookSplit]) -> Settlement:
         partner: sum(book.expenses_by_partner[partner] for book in books) for partner in PARTNERS
     }
     income = sum(book.income_cents for book in books)
+    iva = sum(book.iva_cents for book in books)
+    after_iva = {
+        partner: sum(book.after_iva_by_partner[partner] for book in books) for partner in PARTNERS
+    }
     expense = sum(book.expense_cents for book in books)
     profit = sum(book.profit_cents for book in books)
     savings = sum(book.savings_cents for book in books)
@@ -137,6 +170,7 @@ def settle_books(books: Sequence[BookSplit]) -> Settlement:
         partner: Side(
             collected_cents=collected[partner],
             expenses_cents=paid[partner],
+            after_iva_cents=after_iva[partner],
             rate=rates[partner],
             isr_cents=isr[partner],
             share_cents=shares[partner],
@@ -166,6 +200,8 @@ def settle_books(books: Sequence[BookSplit]) -> Settlement:
     )
     return Settlement(
         income_cents=income,
+        iva_cents=iva,
+        after_iva_cents=sum(after_iva.values()),
         expense_cents=expense,
         profit_cents=profit,
         savings_cents=savings,

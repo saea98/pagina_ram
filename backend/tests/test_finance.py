@@ -3,6 +3,7 @@ from decimal import Decimal
 from app.services.finance_math import (
     Movement,
     Transfer,
+    included_iva,
     resico_rate,
     settle_books,
     split_book,
@@ -16,6 +17,16 @@ ONE_JOB = (
     "Chemita $220.00 y Ramzy $220.00. Lo paga Chemita al SAT; no se descuenta otra vez "
     "al depositar."
 )
+
+
+def test_price_already_includes_iva() -> None:
+    assert included_iva(0) == (0, 0)
+    assert included_iva(1_160_000) == (160_000, 1_000_000)
+    assert included_iva(4_000_000) == (551_724, 3_448_276)
+    book = split_book([Movement("income", 1_160_000, "chemita")])
+    assert book.iva_cents == 160_000
+    assert book.after_iva_cents == 1_000_000
+    assert book.profit_cents == 1_160_000
 
 
 def test_resico_brackets() -> None:

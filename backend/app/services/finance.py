@@ -25,6 +25,7 @@ from app.services.finance_math import (
     Movement,
     PartnerKey,
     Settlement,
+    included_iva,
     settle_books,
     split_book,
 )
@@ -187,6 +188,8 @@ def _project_out(project: StudioProject, book: BookSplit, rows: list[LedgerEntry
         name=project.name,
         client_name=project.client_name,
         income_cents=book.income_cents,
+        iva_cents=book.iva_cents,
+        after_iva_cents=book.after_iva_cents,
         expense_cents=book.expense_cents,
         profit_cents=book.profit_cents,
         savings_cents=book.savings_cents,
@@ -196,10 +199,16 @@ def _project_out(project: StudioProject, book: BookSplit, rows: list[LedgerEntry
 
 
 def _entry_out(row: LedgerEntry) -> EntryOut:
+    iva_cents = None
+    after_iva_cents = None
+    if row.kind is LedgerKind.INCOME:
+        iva_cents, after_iva_cents = included_iva(row.amount_cents)
     return EntryOut(
         id=row.id,
         kind=_kind(row.kind),
         amount_cents=row.amount_cents,
+        iva_cents=iva_cents,
+        after_iva_cents=after_iva_cents,
         occurred_on=row.occurred_on,
         partner=_partner(row.partner),
         concept=row.concept,
@@ -210,6 +219,8 @@ def _settlement_out(settlement: Settlement) -> SettlementOut:
     transfer = settlement.transfer
     return SettlementOut(
         income_cents=settlement.income_cents,
+        iva_cents=settlement.iva_cents,
+        after_iva_cents=settlement.after_iva_cents,
         expense_cents=settlement.expense_cents,
         profit_cents=settlement.profit_cents,
         savings_cents=settlement.savings_cents,
@@ -218,6 +229,7 @@ def _settlement_out(settlement: Settlement) -> SettlementOut:
             partner: SideOut(
                 collected_cents=settlement.sides[partner].collected_cents,
                 expenses_cents=settlement.sides[partner].expenses_cents,
+                after_iva_cents=settlement.sides[partner].after_iva_cents,
                 rate_label=settlement.sides[partner].rate_label,
                 isr_cents=settlement.sides[partner].isr_cents,
                 share_cents=settlement.sides[partner].share_cents,

@@ -10,6 +10,7 @@ interface Entry {
   id: string
   kind: Kind
   amount_cents: number
+  after_iva_cents: number | null
   occurred_on: string
   partner: PartnerKey
   concept: string
@@ -20,6 +21,7 @@ interface Project {
   name: string
   client_name: string | null
   income_cents: number
+  after_iva_cents: number
   expense_cents: number
   profit_cents: number
   savings_cents: number
@@ -30,6 +32,7 @@ interface Project {
 interface Side {
   collected_cents: number
   expenses_cents: number
+  after_iva_cents: number
   rate_label: string
   isr_cents: number
   share_cents: number
@@ -43,6 +46,8 @@ interface FinanceMonth {
   projects: Project[]
   settlement: {
     income_cents: number
+    iva_cents: number
+    after_iva_cents: number
     expense_cents: number
     profit_cents: number
     savings_cents: number
@@ -225,9 +230,10 @@ await load()
 <template>
   <div>
     <p class="finance-note">
-      Anota cada ingreso sin IVA y cada gasto. De la ganancia se aparta el 10 % y el resto se parte
-      en dos. El ISR de RESICO se resta de las dos mitades. Si solo uno cobró, ese impuesto es uno
-      solo y se reparte; no se vuelve a descontar al depositarle al otro.
+      Anota el precio, que ya incluye IVA, y cada gasto. El indicador muestra lo que queda al quitar
+      el 16 %. De la ganancia se aparta el 10 % y el resto se parte en dos. El ISR de RESICO se
+      resta de las dos mitades. Si solo uno cobró, ese impuesto es uno solo y se reparte; no se
+      vuelve a descontar al depositarle al otro.
     </p>
 
     <div class="erp-toolbar finance-toolbar">
@@ -257,8 +263,11 @@ await load()
     <template v-if="report">
       <section class="admin-stats">
         <article class="admin-stat">
-          <span>Ingresos sin IVA</span>
+          <span>Cobrado</span>
           <b>{{ money(report.settlement.income_cents) }}</b>
+          <small v-if="report.settlement.income_cents">
+            Queda {{ money(report.settlement.after_iva_cents) }} sin el IVA
+          </small>
         </article>
         <article class="admin-stat">
           <span>Gastos</span>
@@ -281,8 +290,10 @@ await load()
           <h2>{{ partner.name }}</h2>
           <p>{{ partner.full_name }}</p>
           <dl>
-            <dt>Cobrado sin IVA</dt>
+            <dt>Cobrado</dt>
             <dd>{{ money(report.settlement.sides[partner.key].collected_cents) }}</dd>
+            <dt>Queda sin IVA</dt>
+            <dd>{{ money(report.settlement.sides[partner.key].after_iva_cents) }}</dd>
             <dt>Tasa RESICO</dt>
             <dd>{{ report.settlement.sides[partner.key].rate_label }}</dd>
             <dt>Su parte del ISR</dt>
@@ -312,6 +323,7 @@ await load()
             <tr>
               <th>Proyecto</th>
               <th>Ingresos</th>
+              <th>Queda sin IVA</th>
               <th>Gastos</th>
               <th>Ganancia</th>
               <th>Ahorro</th>
@@ -332,6 +344,7 @@ await load()
                 <div v-if="project.client_name" class="erp-muted">{{ project.client_name }}</div>
               </td>
               <td>{{ money(project.income_cents) }}</td>
+              <td>{{ money(project.after_iva_cents) }}</td>
               <td>{{ money(project.expense_cents) }}</td>
               <td :class="{ 'is-loss': project.profit_cents < 0 }">
                 {{ money(project.profit_cents) }}
@@ -391,6 +404,9 @@ await load()
                 </td>
                 <td :class="{ 'is-loss': entry.kind === 'expense' }">
                   {{ entry.kind === 'expense' ? '−' : '' }}{{ money(entry.amount_cents) }}
+                  <div v-if="entry.after_iva_cents != null" class="erp-muted">
+                    Queda {{ money(entry.after_iva_cents) }}
+                  </div>
                 </td>
                 <td>
                   <button
@@ -420,7 +436,7 @@ await load()
             <input v-model="draft.concept" type="text" maxlength="180" />
           </label>
           <label class="admin-field">
-            <span>{{ draft.kind === 'income' ? 'Monto sin IVA' : 'Monto' }}</span>
+            <span>{{ draft.kind === 'income' ? 'Precio con IVA' : 'Monto' }}</span>
             <input v-model="draft.amount" type="text" inputmode="decimal" placeholder="1500.00" />
           </label>
           <label class="admin-field">
