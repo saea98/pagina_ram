@@ -1328,9 +1328,8 @@ button.erp-name {
   justify-content: space-around;
   gap: 2px;
   padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
-  background: #fff;
-  border-top: 1px solid rgba(28, 27, 27, 0.06);
-  box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.05);
+  background: var(--maroon);
+  border-top: 0;
 }
 
 .admin-tabbar a {
@@ -1340,14 +1339,17 @@ button.erp-name {
   align-items: center;
   gap: 3px;
   min-width: 0;
-  color: #8b93a7;
+  padding: 4px 0;
+  border-radius: 12px;
+  color: rgba(255, 244, 235, 0.72);
   font-size: 0.68rem;
   font-weight: 600;
   text-decoration: none;
 }
 
 .admin-tabbar a.is-active {
-  color: var(--cherry);
+  background: var(--cherry);
+  color: var(--cream);
 }
 
 .admin-tabbar svg {
@@ -1391,19 +1393,27 @@ button.erp-name {
 @media (max-width: 959px) {
   .admin-shell {
     padding: 0 0 calc(72px + env(safe-area-inset-bottom));
-    background: #e7ebf0;
+    background: var(--page);
   }
 
-  .admin-content,
-  .admin-top {
-    background: transparent;
+  .admin-content {
+    background: var(--page);
     border: 0;
     border-radius: 0;
   }
 
   .admin-top {
     min-height: 58px;
-    padding: 14px 16px 0;
+    padding: 14px 16px;
+    background: var(--maroon);
+    color: var(--cream);
+    border: 0;
+    border-radius: 0;
+  }
+
+  .admin-phone-brand,
+  .admin-phone-out {
+    color: var(--cream);
   }
 
   .admin-menu,
@@ -1423,13 +1433,6 @@ button.erp-name {
   .admin-main h1 {
     font-size: 1.35rem;
   }
-
-  .erp-table-wrap,
-  .finance-person,
-  .finance-transfer {
-    background: #fff;
-    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.05);
-  }
 }
 
 .phone-search {
@@ -1440,8 +1443,8 @@ button.erp-name {
   padding: 0 14px;
   min-height: 46px;
   border-radius: 14px;
-  background: #fff;
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.04);
+  border: 1px solid rgba(61, 13, 17, 0.08);
+  background: var(--cream);
 }
 
 .phone-search svg {
@@ -1449,7 +1452,7 @@ button.erp-name {
   height: 18px;
   flex: none;
   fill: none;
-  stroke: #9aa3b5;
+  stroke: var(--maroon);
   stroke-width: 1.8;
   stroke-linecap: round;
 }
@@ -1475,8 +1478,8 @@ button.erp-name {
   gap: 2px;
   padding: 14px;
   border-radius: 18px;
-  background: #fff;
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.05);
+  background: var(--maroon);
+  color: var(--cream);
 }
 
 .phone-ico {
@@ -1486,8 +1489,8 @@ button.erp-name {
   height: 36px;
   margin-bottom: 8px;
   border-radius: 12px;
-  background: #f8e8e6;
-  color: var(--cherry);
+  background: var(--cherry);
+  color: var(--cream);
 }
 
 .phone-ico svg {
@@ -1501,6 +1504,7 @@ button.erp-name {
 }
 
 .phone-kpis b {
+  color: var(--cream);
   font-family: 'Fraunces', serif;
   font-size: 1.15rem;
   font-weight: 600;
@@ -1508,29 +1512,28 @@ button.erp-name {
   line-height: 1.15;
 }
 
-.phone-kpis article > span:not(.phone-ico) {
-  color: #6d7585;
+.phone-kpis article > span:not(.phone-ico),
+.phone-kpis small {
+  color: rgba(255, 244, 235, 0.78);
   font-size: 0.78rem;
   font-weight: 600;
 }
 
-.phone-kpis b.is-loss,
-.phone-row > b.is-loss,
-.phone-row > em.is-loss {
-  color: var(--cherry);
+.phone-kpis b.is-loss {
+  color: var(--blush);
 }
 
 .phone-kpis small {
-  color: #6d7585;
   font-size: 0.72rem;
+  font-weight: 500;
 }
 
 .phone-card {
   margin-top: 14px;
   padding: 16px 16px 8px;
+  border: 1px solid rgba(61, 13, 17, 0.08);
   border-radius: 18px;
   background: #fff;
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.05);
 }
 
 .phone-card-head {
@@ -1555,7 +1558,7 @@ button.erp-name {
 
 .phone-pill,
 .phone-count {
-  color: #6d7585;
+  color: rgba(61, 13, 17, 0.62);
   font-family: 'Work Sans', sans-serif;
   font-size: 0.78rem;
   font-weight: 600;
@@ -1564,7 +1567,8 @@ button.erp-name {
 .phone-pill {
   padding: 6px 10px;
   border-radius: 999px;
-  background: #f4f6fa;
+  background: var(--page);
+  color: var(--ink);
 }
 
 .phone-chart {
@@ -1579,7 +1583,7 @@ button.erp-name {
   flex-direction: column;
   justify-content: space-between;
   height: 132px;
-  color: #9aa3b5;
+  color: rgba(61, 13, 17, 0.55);
   font-size: 0.68rem;
 }
 
@@ -1615,13 +1619,13 @@ button.erp-name {
 }
 
 .phone-bar:nth-child(even) .phone-track i {
-  background: #e7b7b4;
+  background: var(--blush);
 }
 
 .phone-bar > span:last-child {
   max-width: 52px;
   overflow: hidden;
-  color: #8b93a7;
+  color: rgba(61, 13, 17, 0.62);
   font-size: 0.68rem;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1632,7 +1636,7 @@ button.erp-name {
   align-items: center;
   gap: 10px;
   padding: 12px 0;
-  border-top: 1px solid #eef1f6;
+  border-top: 1px solid rgba(61, 13, 17, 0.08);
 }
 
 .phone-row span {
@@ -1649,22 +1653,27 @@ button.erp-name {
 }
 
 .phone-row small {
-  color: #8b93a7;
+  color: rgba(61, 13, 17, 0.62);
   font-size: 0.75rem;
 }
 
 .phone-row > b,
 .phone-row > em {
   margin-left: auto;
-  color: var(--cherry);
+  color: var(--ink);
   font-size: 0.82rem;
   font-style: normal;
   font-weight: 700;
   white-space: nowrap;
 }
 
+.phone-row > b.is-loss,
+.phone-row > em.is-loss {
+  color: var(--cherry);
+}
+
 .phone-note {
   margin: 4px 0 10px;
-  color: #6d7585;
+  color: rgba(61, 13, 17, 0.72);
   font-size: 0.82rem;
 }

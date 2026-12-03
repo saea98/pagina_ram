@@ -214,7 +214,7 @@ async function logout() {
     <div class="admin-content">
       <header class="admin-top">
         <p class="admin-phone-brand">
-          <img src="/brand/logo-cherries.png" alt="" width="28" height="28" />
+          <img src="/brand/logo-cherries-crudo.png" alt="" width="28" height="24" />
           <span>Cherry</span>
         </p>
         <button class="admin-menu" type="button" @click="open = true">Menú</button>
