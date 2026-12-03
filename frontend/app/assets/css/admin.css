@@ -1101,18 +1101,18 @@ button.erp-name {
   border: 1px solid rgba(61, 13, 17, 0.06);
 }
 
-.admin-stats .admin-stat:nth-child(1) {
+.admin-stats .admin-stat {
   background: var(--maroon);
   border-color: transparent;
   color: var(--cream);
 }
 
-.admin-stats .admin-stat:nth-child(1) small {
+.admin-stats .admin-stat small {
   color: rgba(255, 244, 235, 0.78);
 }
 
-.admin-stats .admin-stat:nth-child(3) b {
-  color: var(--cherry);
+.admin-stats .admin-stat b.is-loss {
+  color: var(--blush);
 }
 
 .finance-note {
