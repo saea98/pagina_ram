@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { adminFetch, useAdminSession } from '~/composables/useAdminApi'
+import { useAdminSession } from '~/composables/useAdminApi'
 
 const open = ref(false)
 const query = ref('')
 const route = useRoute()
 const { user } = useAdminSession()
 const toast = useState('admin-toast', () => '')
-const newLeads = ref(0)
 
 const siteRoots = [
   '/admin/ajustes',
@@ -25,7 +24,7 @@ interface NavItem {
   label: string
   group: string
   keywords: string
-  icon: 'home' | 'inbox' | 'agenda' | 'money' | 'site' | 'users'
+  icon: 'home' | 'agenda' | 'money' | 'site' | 'users'
 }
 
 const catalog: NavItem[] = [
@@ -35,13 +34,6 @@ const catalog: NavItem[] = [
     group: 'Operación',
     keywords: 'dashboard resumen',
     icon: 'home',
-  },
-  {
-    to: '/admin/leads',
-    label: 'Mensajes',
-    group: 'Operación',
-    keywords: 'leads contacto clientes',
-    icon: 'inbox',
   },
   {
     to: '/admin/agenda',
@@ -89,7 +81,6 @@ const isDetail = computed(() => route.path.split('/').filter(Boolean).length >= 
 
 const here = computed(() => {
   if (route.path.startsWith('/admin/usuarios')) return 'Cuentas'
-  if (route.path.startsWith('/admin/leads')) return 'Mensajes'
   if (route.path.startsWith('/admin/agenda')) return 'Agenda'
   if (route.path.startsWith('/admin/finanzas')) return 'Finanzas'
   if (inSite.value) return 'Página web'
@@ -129,16 +120,6 @@ watch(
     open.value = false
   },
 )
-
-onMounted(() => {
-  void adminFetch<{ total: number }>('/admin/leads', {
-    query: { status: 'new', page_size: 1 },
-  })
-    .then((page) => {
-      newLeads.value = page.total
-    })
-    .catch(() => undefined)
-})
 
 async function logout() {
   const token = document.cookie
@@ -189,10 +170,6 @@ async function logout() {
                 <rect x="3" y="14" width="7" height="7" rx="1.5" />
                 <rect x="14" y="14" width="7" height="7" rx="1.5" />
               </svg>
-              <svg v-else-if="item.icon === 'inbox'" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M4 6h16v12H4z" />
-                <path d="M4 13h4l2 2h4l2-2h4" />
-              </svg>
               <svg v-else-if="item.icon === 'agenda'" viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="4" y="5" width="16" height="15" rx="2" />
                 <path d="M8 3v4M16 3v4M4 10h16" />
@@ -213,9 +190,6 @@ async function logout() {
               </svg>
               {{ item.label }}
             </span>
-            <span v-if="item.to === '/admin/leads' && newLeads" class="admin-badge">{{
-              newLeads
-            }}</span>
           </NuxtLink>
         </template>
         <div class="admin-user">

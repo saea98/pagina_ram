@@ -227,10 +227,7 @@ await load()
 
 <template>
   <div>
-    <p class="finance-note">
-      Pendientes de los artistas que llevamos. Aquí no entran los mensajes que llegan desde el
-      sitio.
-    </p>
+    <p class="finance-note">Pendientes de los artistas que llevamos.</p>
 
     <div class="erp-toolbar finance-toolbar">
       <input v-model="q" class="admin-search" type="search" placeholder="Buscar pendiente" />
