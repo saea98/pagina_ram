@@ -837,15 +837,6 @@ body:has(.admin-modal) {
   .admin-stats {
     grid-template-columns: repeat(4, 1fr);
   }
-
-  .admin-phone-only,
-  .admin-tabbar {
-    display: none;
-  }
-
-  .admin-desk-only {
-    display: block;
-  }
 }
 
 .erp-head {
@@ -1676,4 +1667,15 @@ button.erp-name {
   margin: 4px 0 10px;
   color: rgba(61, 13, 17, 0.72);
   font-size: 0.82rem;
+}
+
+@media (min-width: 960px) {
+  .admin-phone-only,
+  .admin-tabbar {
+    display: none;
+  }
+
+  .admin-desk-only {
+    display: block;
+  }
 }
