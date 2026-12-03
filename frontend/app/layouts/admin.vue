@@ -148,7 +148,7 @@ async function logout() {
     <aside class="admin-nav" :class="{ 'is-open': open }">
       <nav>
         <p class="admin-mark">
-          <img src="/brand/logo-cherries.png" alt="" width="36" height="32" />
+          <img src="/brand/logo-cherries-crudo.png" alt="" width="42" height="36" />
           <span>Cherry</span>
         </p>
         <label class="admin-nav-search">

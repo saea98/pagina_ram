@@ -91,13 +91,9 @@
 }
 
 .admin-mark img {
-  width: 36px;
-  height: 32px;
+  width: 42px;
+  height: auto;
   object-fit: contain;
-  filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff)
-    drop-shadow(0 -1px 0 #fff) drop-shadow(1px 1px 0 #fff) drop-shadow(-1px -1px 0 #fff)
-    drop-shadow(1px -1px 0 #fff) drop-shadow(-1px 1px 0 #fff) drop-shadow(2px 0 0 #fff)
-    drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff);
 }
 
 .admin-nav-search input {
