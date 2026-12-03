@@ -10,10 +10,11 @@ from app.services.finance_math import (
 
 ONE_JOB = (
     "La ganancia es $30,000.00. Se aparta $3,000.00 de ahorro y lo guarda Chemita. "
-    "Chemita le transfiere a Ramzy $13,500.00. "
-    "Después de ISR, a Chemita le quedan $13,060.00 y a Ramzy $13,500.00. "
-    "Chemita paga $440.00 de ISR (1.10% de lo que cobró); "
-    "Ramzy no paga ISR porque este mes no cobró."
+    "Chemita le transfiere a Ramzy $13,280.00. "
+    "Después de ISR, a Chemita le quedan $13,280.00 y a Ramzy $13,280.00. "
+    "El ISR del mes es $440.00 (1.10% de lo que se cobró) y se parte en dos: "
+    "Chemita $220.00 y Ramzy $220.00. Lo paga Chemita al SAT; no se descuenta otra vez "
+    "al depositar."
 )
 
 
@@ -44,12 +45,14 @@ def test_one_partner_collected_the_job() -> None:
     assert book.share_cents["chemita"] == 1_350_000
     assert book.share_cents["ramzy"] == 1_350_000
     assert month.sides["chemita"].rate_label == "1.10%"
-    assert month.sides["chemita"].isr_cents == 44_000
-    assert month.sides["ramzy"].isr_cents == 0
-    assert month.sides["chemita"].net_cents == 1_306_000
-    assert month.sides["ramzy"].net_cents == 1_350_000
+    assert month.sides["ramzy"].rate_label == "1.10%"
+    assert month.sides["chemita"].isr_cents == 22_000
+    assert month.sides["ramzy"].isr_cents == 22_000
+    assert month.sides["chemita"].isr_cents + month.sides["ramzy"].isr_cents == 44_000
+    assert month.sides["chemita"].net_cents == 1_328_000
+    assert month.sides["ramzy"].net_cents == 1_328_000
     assert month.savings_held_by == "chemita"
-    assert month.transfer == Transfer("chemita", "ramzy", 1_350_000)
+    assert month.transfer == Transfer("chemita", "ramzy", 1_328_000)
     assert month.summary == ONE_JOB
     assert month.warnings == ()
 
@@ -59,9 +62,10 @@ def test_isr_uses_the_whole_month() -> None:
     second = split_book([Movement("income", 2_000_000, "chemita")])
     month = settle_books([first, second])
     assert month.sides["chemita"].rate_label == "1.10%"
-    assert month.sides["chemita"].isr_cents == 44_000
+    assert month.sides["chemita"].isr_cents == 22_000
+    assert month.sides["ramzy"].isr_cents == 22_000
     assert month.savings_cents == 400_000
-    assert month.transfer == Transfer("chemita", "ramzy", 1_800_000)
+    assert month.transfer == Transfer("chemita", "ramzy", 1_778_000)
 
 
 def test_both_partners_collected() -> None:
@@ -85,11 +89,11 @@ def test_expenses_do_not_reduce_the_isr_base() -> None:
     book = split_book(
         [
             Movement("income", 4_000_000, "chemita"),
-            Movement("expense", 3_950_000, "chemita"),
+            Movement("expense", 3_960_000, "chemita"),
         ]
     )
     month = settle_books([book])
-    assert month.sides["chemita"].isr_cents == 44_000
+    assert month.sides["chemita"].isr_cents + month.sides["ramzy"].isr_cents == 44_000
     assert any(item.startswith("El ISR de Chemita") for item in month.warnings)
 
 
@@ -114,7 +118,7 @@ def test_loss_is_split_without_savings() -> None:
     assert book.share_cents["chemita"] == -50_000
     assert book.share_cents["ramzy"] == -50_000
     assert month.savings_held_by is None
-    assert month.transfer == Transfer("ramzy", "chemita", 50_000)
+    assert month.transfer == Transfer("ramzy", "chemita", 50_500)
     assert month.summary.startswith("Este mes hay una pérdida de $1,000.00.")
 
 

@@ -293,10 +293,11 @@ async def test_finance_month_records_income_expense_and_resico(client: AsyncClie
     assert project["client_name"] is None
     assert project["profit_cents"] == 3_000_000
     assert body["settlement"]["savings_cents"] == 300_000
-    assert body["settlement"]["sides"]["chemita"]["isr_cents"] == 44_000
+    assert body["settlement"]["sides"]["chemita"]["isr_cents"] == 22_000
+    assert body["settlement"]["sides"]["ramzy"]["isr_cents"] == 22_000
     assert body["settlement"]["sides"]["chemita"]["rate_label"] == "1.10%"
     assert body["settlement"]["transfer"]["from_partner"] == "chemita"
-    assert body["settlement"]["transfer"]["amount_cents"] == 1_350_000
+    assert body["settlement"]["transfer"]["amount_cents"] == 1_328_000
     removed = await client.delete(
         f"/api/v1/admin/finance/projects/{project_id}",
         headers=headers,

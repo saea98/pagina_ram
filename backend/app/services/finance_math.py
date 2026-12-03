@@ -132,8 +132,18 @@ def settle_books(books: Sequence[BookSplit]) -> Settlement:
     profit = sum(book.profit_cents for book in books)
     savings = sum(book.savings_cents for book in books)
     shares = {partner: sum(book.share_cents[partner] for book in books) for partner in PARTNERS}
+    isr, rates, invoicer = _isr_plan(collected)
     sides = {
-        partner: _side(collected[partner], paid[partner], shares[partner]) for partner in PARTNERS
+        partner: Side(
+            collected_cents=collected[partner],
+            expenses_cents=paid[partner],
+            rate=rates[partner],
+            isr_cents=isr[partner],
+            share_cents=shares[partner],
+            net_cents=shares[partner] - isr[partner],
+            above_cap=collected[partner] > _CAP_CENTS,
+        )
+        for partner in PARTNERS
     }
     holder: PartnerKey | None
     if savings <= 0:
@@ -142,7 +152,7 @@ def settle_books(books: Sequence[BookSplit]) -> Settlement:
         holder = "ramzy"
     else:
         holder = "chemita"
-    transfer = _transfer(collected, paid, shares, savings, holder)
+    transfer = _transfer(collected, paid, shares, savings, holder, isr, invoicer)
     warnings = _warnings(sides)
     summary = _narrate(
         income_cents=income,
@@ -152,6 +162,7 @@ def settle_books(books: Sequence[BookSplit]) -> Settlement:
         savings_held_by=holder,
         sides=sides,
         transfer=transfer,
+        invoicer=invoicer,
     )
     return Settlement(
         income_cents=income,
@@ -184,18 +195,29 @@ def _apply_rate(cents: int, rate: Decimal) -> int:
     return int(amount)
 
 
-def _side(collected: int, expenses: int, share: int) -> Side:
-    rate = resico_rate(collected)
-    isr = _apply_rate(collected, rate)
-    return Side(
-        collected_cents=collected,
-        expenses_cents=expenses,
-        rate=rate,
-        isr_cents=isr,
-        share_cents=share,
-        net_cents=share - isr,
-        above_cap=collected > _CAP_CENTS,
-    )
+def _isr_plan(
+    collected: Mapping[PartnerKey, int],
+) -> tuple[dict[PartnerKey, int], dict[PartnerKey, Decimal], PartnerKey | None]:
+    """ISR de los dos. Si solo uno cobró, el impuesto es uno y se parte."""
+    payers = [partner for partner in PARTNERS if collected[partner] > 0]
+    if len(payers) == 1:
+        invoicer = payers[0]
+        other: PartnerKey = "ramzy" if invoicer == "chemita" else "chemita"
+        rate = resico_rate(collected[invoicer])
+        total_isr = _apply_rate(collected[invoicer], rate)
+        other_isr = total_isr // 2
+        return (
+            {invoicer: total_isr - other_isr, other: other_isr},
+            {invoicer: rate, other: rate},
+            invoicer,
+        )
+    isr: dict[PartnerKey, int] = {}
+    rates: dict[PartnerKey, Decimal] = {}
+    for partner in PARTNERS:
+        rate = resico_rate(collected[partner])
+        rates[partner] = rate
+        isr[partner] = _apply_rate(collected[partner], rate)
+    return isr, rates, None
 
 
 def _transfer(
@@ -204,10 +226,17 @@ def _transfer(
     shares: Mapping[PartnerKey, int],
     savings: int,
     holder: PartnerKey | None,
+    isr: Mapping[PartnerKey, int],
+    invoicer: PartnerKey | None,
 ) -> Transfer | None:
     target = {partner: shares[partner] for partner in PARTNERS}
     if holder is not None:
         target[holder] += savings
+    if invoicer is not None:
+        other: PartnerKey = "ramzy" if invoicer == "chemita" else "chemita"
+        # Quien facturó paga el ISR completo al SAT, así que retiene la parte del otro.
+        target[other] -= isr[other]
+        target[invoicer] += isr[other]
     held = {partner: collected[partner] - paid[partner] for partner in PARTNERS}
     delta = held["chemita"] - target["chemita"]
     if delta > 0:
@@ -245,6 +274,7 @@ def _narrate(
     savings_held_by: PartnerKey | None,
     sides: Mapping[PartnerKey, Side],
     transfer: Transfer | None,
+    invoicer: PartnerKey | None,
 ) -> str:
     if income_cents == 0 and expense_cents == 0:
         return "Este mes todavía no hay movimientos."
@@ -272,9 +302,23 @@ def _narrate(
         f"Después de ISR, a Chemita le quedan {mxn(chemita.net_cents)} "
         f"y a Ramzy {mxn(ramzy.net_cents)}."
     )
-    tax_bits = [_tax_bit(partner, sides[partner]) for partner in PARTNERS]
-    sentences.append(f"{tax_bits[0]}; {tax_bits[1]}.")
+    sentences.append(_tax_sentence(sides, invoicer))
     return " ".join(sentences)
+
+
+def _tax_sentence(sides: Mapping[PartnerKey, Side], invoicer: PartnerKey | None) -> str:
+    if invoicer is not None:
+        other: PartnerKey = "ramzy" if invoicer == "chemita" else "chemita"
+        total = sides[invoicer].isr_cents + sides[other].isr_cents
+        if total > 0:
+            return (
+                f"El ISR del mes es {mxn(total)} ({sides[invoicer].rate_label} de lo que se "
+                f"cobró) y se parte en dos: {NAMES[invoicer]} {mxn(sides[invoicer].isr_cents)} "
+                f"y {NAMES[other]} {mxn(sides[other].isr_cents)}. Lo paga {NAMES[invoicer]} "
+                "al SAT; no se descuenta otra vez al depositar."
+            )
+    tax_bits = [_tax_bit(partner, sides[partner]) for partner in PARTNERS]
+    return f"{tax_bits[0]}; {tax_bits[1]}."
 
 
 def _tax_bit(partner: PartnerKey, side: Side) -> str:

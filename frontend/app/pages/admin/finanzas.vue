@@ -225,9 +225,9 @@ await load()
 <template>
   <div>
     <p class="finance-note">
-      Anota cada ingreso sin IVA y cada gasto. De la ganancia se aparta el 10 %, el resto se parte
-      en dos y a cada mitad se le resta el ISR de RESICO, calculado sobre lo que esa persona cobró
-      en el mes.
+      Anota cada ingreso sin IVA y cada gasto. De la ganancia se aparta el 10 % y el resto se parte
+      en dos. El ISR de RESICO se resta de las dos mitades. Si solo uno cobró, ese impuesto es uno
+      solo y se reparte; no se vuelve a descontar al depositarle al otro.
     </p>
 
     <div class="erp-toolbar finance-toolbar">
@@ -285,7 +285,7 @@ await load()
             <dd>{{ money(report.settlement.sides[partner.key].collected_cents) }}</dd>
             <dt>Tasa RESICO</dt>
             <dd>{{ report.settlement.sides[partner.key].rate_label }}</dd>
-            <dt>ISR del mes</dt>
+            <dt>Su parte del ISR</dt>
             <dd>{{ money(report.settlement.sides[partner.key].isr_cents) }}</dd>
             <dt>Mitad antes de ISR</dt>
             <dd :class="{ 'is-loss': report.settlement.sides[partner.key].share_cents < 0 }">
