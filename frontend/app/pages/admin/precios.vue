@@ -193,6 +193,39 @@ async function save() {
   }
 }
 
+async function saveCell(
+  item: ServiceItem,
+  field: 'name' | 'duration' | 'notes' | 'n1' | 'n2' | 'n3',
+  value: string,
+) {
+  const body: Record<string, string | number | null> = {}
+  if (field === 'name') {
+    if (!value.trim()) {
+      toast.value = 'El servicio necesita un nombre.'
+      return
+    }
+    body.name = value.trim()
+  } else if (field === 'duration') {
+    body.duration = value.trim() || null
+  } else if (field === 'notes') {
+    body.notes = value.trim() || null
+  } else {
+    const cents = toCents(value)
+    if (cents === undefined) {
+      toast.value = 'Escribe un precio válido.'
+      return
+    }
+    body[`price_${field}_cents`] = cents
+  }
+  try {
+    await adminFetch(`/admin/catalog/${item.id}`, { method: 'PATCH', body })
+    toast.value = 'Dato actualizado.'
+    await load()
+  } catch (error) {
+    toast.value = adminErrorMessage(error)
+  }
+}
+
 async function remove(item: ServiceItem) {
   if (!confirm(`¿Quitar “${item.name}” de la lista?`)) return
   try {
@@ -268,7 +301,7 @@ await load()
   <div>
     <p class="finance-note">
       Precios en pesos, IVA incluido. N1, N2 y N3 son los tres niveles de la lista. Un servicio
-      puede no tener N3.
+      puede no tener N3. Doble clic en un dato para cambiarlo.
     </p>
 
     <div v-if="!simulating" class="finance-actions">
@@ -337,24 +370,71 @@ await load()
                 />
               </td>
               <td>
-                <strong>{{ item.name }}</strong>
-                <div v-if="item.notes" class="erp-muted">{{ item.notes }}</div>
+                <AdminInlineEdit
+                  :text="item.name"
+                  label="servicio"
+                  :locked="simulating"
+                  @save="saveCell(item, 'name', $event)"
+                >
+                  <strong>{{ item.name }}</strong>
+                </AdminInlineEdit>
+                <AdminInlineEdit
+                  :text="item.notes ?? ''"
+                  label="notas"
+                  :locked="simulating"
+                  @save="saveCell(item, 'notes', $event)"
+                >
+                  <div class="erp-muted">{{ item.notes || '—' }}</div>
+                </AdminInlineEdit>
               </td>
-              <td>{{ item.duration || '—' }}</td>
               <td>
-                {{ money(item.price_n1_cents) }}
+                <AdminInlineEdit
+                  :text="item.duration ?? ''"
+                  label="duración"
+                  :locked="simulating"
+                  @save="saveCell(item, 'duration', $event)"
+                >
+                  {{ item.duration || '—' }}
+                </AdminInlineEdit>
+              </td>
+              <td>
+                <AdminInlineEdit
+                  :text="pesosInput(item.price_n1_cents)"
+                  label="precio N1"
+                  inputmode="decimal"
+                  :locked="simulating"
+                  @save="saveCell(item, 'n1', $event)"
+                >
+                  {{ money(item.price_n1_cents) }}
+                </AdminInlineEdit>
                 <div v-if="nextPrice(item.price_n1_cents)" class="erp-muted">
                   {{ money(nextPrice(item.price_n1_cents)) }}
                 </div>
               </td>
               <td>
-                {{ money(item.price_n2_cents) }}
+                <AdminInlineEdit
+                  :text="pesosInput(item.price_n2_cents)"
+                  label="precio N2"
+                  inputmode="decimal"
+                  :locked="simulating"
+                  @save="saveCell(item, 'n2', $event)"
+                >
+                  {{ money(item.price_n2_cents) }}
+                </AdminInlineEdit>
                 <div v-if="nextPrice(item.price_n2_cents)" class="erp-muted">
                   {{ money(nextPrice(item.price_n2_cents)) }}
                 </div>
               </td>
               <td>
-                {{ money(item.price_n3_cents) }}
+                <AdminInlineEdit
+                  :text="pesosInput(item.price_n3_cents)"
+                  label="precio N3"
+                  inputmode="decimal"
+                  :locked="simulating"
+                  @save="saveCell(item, 'n3', $event)"
+                >
+                  {{ money(item.price_n3_cents) }}
+                </AdminInlineEdit>
                 <div v-if="nextPrice(item.price_n3_cents)" class="erp-muted">
                   {{ money(nextPrice(item.price_n3_cents)) }}
                 </div>

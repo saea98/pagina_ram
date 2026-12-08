@@ -58,6 +58,28 @@ async function create() {
   }
 }
 
+async function saveCell(account: Account, field: 'full_name' | 'email', value: string) {
+  const text = value.trim()
+  if (!text) {
+    toast.value = field === 'email' ? 'Escribe un correo.' : 'Escribe un nombre.'
+    return
+  }
+  try {
+    const updated = await adminFetch<Account>(`/admin/users/${account.id}`, {
+      method: 'PATCH',
+      body: { [field]: text },
+    })
+    const index = accounts.value.findIndex((item) => item.id === updated.id)
+    if (index >= 0) accounts.value[index] = updated
+    if (user.value?.id === updated.id) {
+      user.value = { ...user.value, email: updated.email, full_name: updated.full_name }
+    }
+    toast.value = 'Dato actualizado.'
+  } catch (reason) {
+    toast.value = adminErrorMessage(reason)
+  }
+}
+
 async function toggle(account: Account) {
   if (account.is_active && !confirm(`¿Desactivar la cuenta de ${account.full_name}?`)) return
   const updated = await adminFetch<Account>(`/admin/users/${account.id}`, {
@@ -111,6 +133,7 @@ async function saveEdit() {
 
 <template>
   <div>
+    <p class="finance-note">Doble clic en el nombre o el correo para cambiarlo.</p>
     <div v-if="accounts.length" class="erp-table-wrap">
       <table class="erp-table">
         <thead>
@@ -125,9 +148,25 @@ async function saveEdit() {
         <tbody>
           <tr v-for="account in accounts" :key="account.id">
             <td>
-              <strong>{{ account.full_name }}</strong>
+              <AdminInlineEdit
+                :text="account.full_name"
+                label="nombre"
+                @save="saveCell(account, 'full_name', $event)"
+              >
+                <strong>{{ account.full_name }}</strong>
+              </AdminInlineEdit>
             </td>
-            <td class="erp-muted">{{ account.email }}</td>
+            <td>
+              <AdminInlineEdit
+                :text="account.email"
+                label="correo"
+                type="email"
+                inputmode="email"
+                @save="saveCell(account, 'email', $event)"
+              >
+                <span class="erp-muted">{{ account.email }}</span>
+              </AdminInlineEdit>
+            </td>
             <td>{{ account.role === 'superadmin' ? 'Administración' : 'Estudio' }}</td>
             <td>
               <span class="erp-status" :data-status="account.is_active ? 'published' : 'hidden'">
