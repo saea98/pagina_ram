@@ -72,6 +72,7 @@ async function save() {
 }
 
 async function remove(item: StockItem) {
+  if (!confirm(`¿Quitar “${item.name}” del almacén?`)) return
   try {
     await adminFetch(`/admin/stock/${item.id}`, { method: 'DELETE' })
     if (editingId.value === item.id) resetForm()

@@ -59,6 +59,7 @@ async function create() {
 }
 
 async function toggle(account: Account) {
+  if (account.is_active && !confirm(`¿Desactivar la cuenta de ${account.full_name}?`)) return
   const updated = await adminFetch<Account>(`/admin/users/${account.id}`, {
     method: 'PATCH',
     body: { is_active: !account.is_active },

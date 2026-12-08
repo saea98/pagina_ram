@@ -194,6 +194,7 @@ async function save() {
 }
 
 async function remove(item: ServiceItem) {
+  if (!confirm(`¿Quitar “${item.name}” de la lista?`)) return
   try {
     await adminFetch(`/admin/catalog/${item.id}`, { method: 'DELETE' })
     if (editingId.value === item.id) resetForm()

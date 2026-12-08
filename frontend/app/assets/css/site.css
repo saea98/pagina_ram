@@ -1534,8 +1534,25 @@ form.reach {
 .field input:focus,
 .field select:focus,
 .field textarea:focus {
-  outline: none;
   border-color: var(--cherry);
+}
+
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  z-index: 90;
+  padding: 12px 18px;
+  border-radius: 999px;
+  background: var(--blush);
+  color: var(--maroon);
+  font-weight: 700;
+  text-decoration: none;
+  transform: translateY(-160%);
+}
+
+.skip-link:focus {
+  transform: none;
 }
 .field-error {
   color: var(--error);

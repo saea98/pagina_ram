@@ -8,10 +8,11 @@ const sheet = computed(() => ['/aviso-de-privacidad', '/nosotros'].includes(rout
 
 <template>
   <div>
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
     <SiteSplash />
     <SiteHeader :site="site" />
     <SiteProgressRail v-if="!sheet" />
-    <div class="site-clip">
+    <div id="contenido" class="site-clip" tabindex="-1">
       <slot />
       <SiteFooter :site="site" />
     </div>

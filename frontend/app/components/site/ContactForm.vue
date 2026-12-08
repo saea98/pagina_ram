@@ -142,6 +142,7 @@ async function submit() {
           name="email"
           type="text"
           autocomplete="email"
+          spellcheck="false"
           placeholder="Para responderte"
         />
         <p v-if="errors.email || errors.phone" class="field-error">

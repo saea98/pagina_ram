@@ -172,6 +172,7 @@ async function logout() {
 
 <template>
   <div class="admin-shell">
+    <a class="skip-link" href="#panel">Saltar al contenido</a>
     <button
       v-if="open"
       class="admin-backdrop"
@@ -179,7 +180,7 @@ async function logout() {
       aria-label="Cerrar menú"
       @click="open = false"
     />
-    <aside class="admin-nav" :class="{ 'is-open': open }">
+    <aside id="admin-nav" class="admin-nav" :class="{ 'is-open': open }">
       <nav>
         <p class="admin-mark">
           <img src="/brand/logo-cherries-crudo.png" alt="" width="42" height="36" />
@@ -254,12 +255,20 @@ async function logout() {
           <img src="/brand/logo-cherries-crudo.png" alt="" width="28" height="24" />
           <span>Cherry</span>
         </p>
-        <button class="admin-menu" type="button" @click="open = true">Menú</button>
+        <button
+          class="admin-menu"
+          type="button"
+          :aria-expanded="open"
+          aria-controls="admin-nav"
+          @click="open = true"
+        >
+          Menú
+        </button>
         <p class="admin-brand">{{ here }}</p>
         <button class="admin-phone-out" type="button" @click="logout">Salir</button>
       </header>
-      <main class="admin-main">
-        <p v-if="toast" class="admin-toast" role="status">{{ toast }}</p>
+      <main id="panel" class="admin-main" tabindex="-1">
+        <p v-if="toast" class="admin-toast" role="status" aria-live="polite">{{ toast }}</p>
         <header class="erp-head" :class="{ 'is-home': route.path === '/admin' }">
           <div>
             <p v-if="isDetail" class="admin-kicker">{{ here }}</p>
