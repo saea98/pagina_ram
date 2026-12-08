@@ -10,6 +10,7 @@ from app.core.ratelimit import register_rate_limit
 from app.routers.admin_agenda import router as admin_agenda_router
 from app.routers.admin_api import router as admin_router
 from app.routers.admin_finance import router as admin_finance_router
+from app.routers.admin_studio import router as admin_studio_router
 from app.routers.auth import router as auth_router
 from app.routers.health import router as health_router
 from app.routers.leads import router as leads_router
@@ -40,6 +41,7 @@ def create_app() -> FastAPI:
     application.include_router(admin_router)
     application.include_router(admin_finance_router)
     application.include_router(admin_agenda_router)
+    application.include_router(admin_studio_router)
     return application
 
 

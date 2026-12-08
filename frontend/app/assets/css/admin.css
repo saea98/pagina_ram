@@ -1258,6 +1258,15 @@ button.erp-name {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
     align-items: end;
   }
+
+  .finance-form.inflation-sim {
+    grid-template-columns: 180px minmax(0, 1fr);
+  }
+
+  .finance-form.inflation-sim > .finance-note,
+  .finance-form.inflation-sim > .finance-actions {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (min-width: 960px) {
@@ -1677,5 +1686,45 @@ button.erp-name {
 
   .admin-desk-only {
     display: block;
+  }
+}
+
+.quote-builder {
+  max-width: none;
+}
+
+.quote-sheet {
+  margin-top: 28px;
+  padding: 22px;
+  border: 1px solid rgba(61, 13, 17, 0.08);
+  border-radius: 18px;
+  background: #fff;
+}
+
+.quote-brand {
+  margin: 0;
+  font-family: 'Fraunces', serif;
+  font-size: 1.6rem;
+  font-weight: 600;
+}
+
+@media print {
+  .admin-nav,
+  .admin-tabbar,
+  .admin-top,
+  .erp-head,
+  .no-print {
+    display: none !important;
+  }
+
+  .admin-shell,
+  .admin-content,
+  .admin-main {
+    padding: 0;
+    background: #fff;
+  }
+
+  .quote-sheet {
+    border: 0;
   }
 }

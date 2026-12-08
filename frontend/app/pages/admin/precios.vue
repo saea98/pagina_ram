@@ -1,0 +1,412 @@
+<script setup lang="ts">
+import { adminErrorMessage, adminFetch } from '~/composables/useAdminApi'
+
+definePageMeta({ layout: 'admin' })
+
+interface ServiceItem {
+  id: string
+  category: string
+  name: string
+  duration: string | null
+  notes: string | null
+  price_n1_cents: number | null
+  price_n2_cents: number | null
+  price_n3_cents: number | null
+  sort_order: number
+}
+
+interface Adjustment {
+  id: string
+  percent_hundredths: number
+  note: string | null
+  created_at: string
+}
+
+interface Catalog {
+  items: ServiceItem[]
+  adjustments: Adjustment[]
+}
+
+const pesos = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' })
+const toast = useState('admin-toast', () => '')
+const catalog = ref<Catalog | null>(null)
+const loadError = ref('')
+const formError = ref('')
+const inflationError = ref('')
+const saving = ref(false)
+const inflating = ref(false)
+const simulating = ref(false)
+const editingId = ref('')
+const selected = ref<string[]>([])
+const inflation = reactive({ percent: '', note: '' })
+const form = reactive({
+  category: '',
+  name: '',
+  duration: '',
+  notes: '',
+  n1: '',
+  n2: '',
+  n3: '',
+})
+
+const editing = computed(
+  () => catalog.value?.items.find((item) => item.id === editingId.value) ?? null,
+)
+const inflationHundredths = computed(() => {
+  const percent = Number(inflation.percent.trim().replace(',', '.'))
+  if (!Number.isFinite(percent) || percent <= 0 || percent > 100) return null
+  return Math.round(percent * 100)
+})
+
+function inflateCents(cents: number, hundredths: number) {
+  const grown = Math.round((cents * (10_000 + hundredths)) / 10_000)
+  return Math.round(grown / 100) * 100
+}
+
+function nextPrice(cents: number | null) {
+  const hundredths = inflationHundredths.value
+  if (cents == null || hundredths == null) return null
+  const next = inflateCents(cents, hundredths)
+  return next === cents ? null : next
+}
+
+function rowChanges(item: ServiceItem) {
+  return (
+    nextPrice(item.price_n1_cents) != null ||
+    nextPrice(item.price_n2_cents) != null ||
+    nextPrice(item.price_n3_cents) != null
+  )
+}
+
+const changedCount = computed(() => {
+  if (!simulating.value) return 0
+  return (catalog.value?.items ?? []).filter(
+    (item) => selected.value.includes(item.id) && rowChanges(item),
+  ).length
+})
+
+const groups = computed(() => {
+  const order: string[] = []
+  const map = new Map<string, ServiceItem[]>()
+  for (const item of catalog.value?.items ?? []) {
+    if (!map.has(item.category)) {
+      map.set(item.category, [])
+      order.push(item.category)
+    }
+    map.get(item.category)?.push(item)
+  }
+  return order.map((category) => ({ category, items: map.get(category) ?? [] }))
+})
+
+function money(cents: number | null) {
+  if (cents == null) return '—'
+  return pesos.format(cents / 100)
+}
+
+function pesosInput(cents: number | null) {
+  if (cents == null) return ''
+  return String(cents / 100)
+}
+
+function toCents(value: string) {
+  const text = value.trim().replace(',', '.')
+  if (!text) return null
+  const amount = Number(text)
+  if (!Number.isFinite(amount) || amount < 0) return undefined
+  return Math.round(amount * 100)
+}
+
+async function load() {
+  loadError.value = ''
+  try {
+    catalog.value = await adminFetch<Catalog>('/admin/catalog')
+  } catch (error) {
+    loadError.value = adminErrorMessage(error)
+  }
+}
+
+function startEdit(item: ServiceItem) {
+  editingId.value = item.id
+  form.category = item.category
+  form.name = item.name
+  form.duration = item.duration ?? ''
+  form.notes = item.notes ?? ''
+  form.n1 = pesosInput(item.price_n1_cents)
+  form.n2 = pesosInput(item.price_n2_cents)
+  form.n3 = pesosInput(item.price_n3_cents)
+  formError.value = ''
+}
+
+function resetForm() {
+  editingId.value = ''
+  form.category = ''
+  form.name = ''
+  form.duration = ''
+  form.notes = ''
+  form.n1 = ''
+  form.n2 = ''
+  form.n3 = ''
+  formError.value = ''
+}
+
+function prices() {
+  const n1 = toCents(form.n1)
+  const n2 = toCents(form.n2)
+  const n3 = toCents(form.n3)
+  if (n1 === undefined || n2 === undefined || n3 === undefined) return null
+  return {
+    price_n1_cents: n1,
+    price_n2_cents: n2,
+    price_n3_cents: n3,
+  }
+}
+
+async function save() {
+  const amount = prices()
+  if (!form.category.trim() || !form.name.trim() || !amount) {
+    formError.value = 'Revisa el nombre y que los precios sean números.'
+    return
+  }
+  saving.value = true
+  formError.value = ''
+  const body = {
+    category: form.category.trim(),
+    name: form.name.trim(),
+    duration: form.duration.trim() || null,
+    notes: form.notes.trim() || null,
+    ...amount,
+  }
+  try {
+    if (editing.value) {
+      await adminFetch(`/admin/catalog/${editing.value.id}`, { method: 'PATCH', body })
+      toast.value = 'Servicio actualizado.'
+    } else {
+      await adminFetch('/admin/catalog', { method: 'POST', body })
+      toast.value = 'Servicio agregado.'
+    }
+    resetForm()
+    await load()
+  } catch (error) {
+    formError.value = adminErrorMessage(error)
+  } finally {
+    saving.value = false
+  }
+}
+
+async function remove(item: ServiceItem) {
+  try {
+    await adminFetch(`/admin/catalog/${item.id}`, { method: 'DELETE' })
+    if (editingId.value === item.id) resetForm()
+    toast.value = 'Servicio quitado de la lista.'
+    await load()
+  } catch (error) {
+    toast.value = adminErrorMessage(error)
+  }
+}
+
+function openInflation() {
+  simulating.value = true
+  inflationError.value = ''
+  selected.value = (catalog.value?.items ?? []).map((item) => item.id)
+}
+
+function closeInflation() {
+  simulating.value = false
+  inflation.percent = ''
+  inflation.note = ''
+  inflationError.value = ''
+  selected.value = []
+}
+
+function toggleService(id: string) {
+  if (selected.value.includes(id)) {
+    selected.value = selected.value.filter((item) => item !== id)
+    return
+  }
+  selected.value = [...selected.value, id]
+}
+
+async function applyInflation() {
+  const percent = Number(inflation.percent.trim().replace(',', '.'))
+  const ids = (catalog.value?.items ?? [])
+    .filter((item) => selected.value.includes(item.id) && rowChanges(item))
+    .map((item) => item.id)
+  if (!Number.isFinite(percent) || percent <= 0 || percent > 100) {
+    inflationError.value = 'Escribe un porcentaje mayor que cero y de hasta 100.'
+    return
+  }
+  if (!ids.length) {
+    inflationError.value = 'Elige al menos un servicio cuyo precio cambie.'
+    return
+  }
+  inflating.value = true
+  inflationError.value = ''
+  try {
+    await adminFetch('/admin/catalog/inflation', {
+      method: 'POST',
+      body: { percent, note: inflation.note.trim() || null, service_ids: ids },
+    })
+    toast.value = `Inflación aplicada a ${ids.length} servicios. Los precios quedaron al peso más cercano.`
+    closeInflation()
+    await load()
+  } catch (error) {
+    inflationError.value = adminErrorMessage(error)
+  } finally {
+    inflating.value = false
+  }
+}
+
+function percentLabel(hundredths: number) {
+  return `${(hundredths / 100).toLocaleString('es-MX', { maximumFractionDigits: 2 })} %`
+}
+
+await load()
+</script>
+
+<template>
+  <div>
+    <p class="finance-note">
+      Precios en pesos, IVA incluido. N1, N2 y N3 son los tres niveles de la lista. Un servicio
+      puede no tener N3.
+    </p>
+
+    <div v-if="!simulating" class="finance-actions">
+      <button class="erp-primary" type="button" @click="openInflation">Aplicar inflación</button>
+    </div>
+    <form v-else class="finance-form inflation-sim" @submit.prevent="applyInflation">
+      <p class="finance-note">
+        Escribe el porcentaje y revisa el precio nuevo debajo del actual. Quita la marca de los que
+        no quieras cambiar. Al confirmar se actualiza la lista. Las cotizaciones ya hechas no
+        cambian.
+      </p>
+      <label class="admin-field">
+        <span>Inflación (%)</span>
+        <input v-model="inflation.percent" inputmode="decimal" placeholder="5" />
+      </label>
+      <label class="admin-field">
+        <span>Nota</span>
+        <input v-model="inflation.note" placeholder="Opcional" />
+      </label>
+      <div class="finance-actions">
+        <button
+          class="erp-ghost"
+          type="button"
+          @click="selected = (catalog?.items ?? []).map((item) => item.id)"
+        >
+          Seleccionar todos
+        </button>
+        <button class="erp-ghost" type="button" @click="selected = []">Quitar todos</button>
+        <button class="erp-primary" type="submit" :disabled="inflating || changedCount === 0">
+          Confirmar inflación{{ changedCount ? ` (${changedCount})` : '' }}
+        </button>
+        <button class="erp-ghost" type="button" @click="closeInflation">Volver</button>
+      </div>
+    </form>
+    <p v-if="inflationError" class="admin-error">{{ inflationError }}</p>
+    <p v-if="catalog?.adjustments.length" class="erp-muted">
+      Último ajuste:
+      {{ percentLabel(catalog.adjustments[0].percent_hundredths) }}
+      · {{ catalog.adjustments[0].created_at }}
+    </p>
+
+    <p v-if="loadError" class="admin-error">{{ loadError }}</p>
+    <section v-for="group in groups" :key="group.category">
+      <h2>{{ group.category }}</h2>
+      <div class="erp-table-wrap">
+        <table class="erp-table">
+          <thead>
+            <tr>
+              <th v-if="simulating"><span class="sr-only">Incluir</span></th>
+              <th>Servicio</th>
+              <th>Duración</th>
+              <th>N1</th>
+              <th>N2</th>
+              <th>N3</th>
+              <th v-if="!simulating"><span class="sr-only">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="item in group.items" :key="item.id">
+              <td v-if="simulating">
+                <input
+                  type="checkbox"
+                  :checked="selected.includes(item.id)"
+                  :aria-label="`Incluir ${item.name}`"
+                  @change="toggleService(item.id)"
+                />
+              </td>
+              <td>
+                <strong>{{ item.name }}</strong>
+                <div v-if="item.notes" class="erp-muted">{{ item.notes }}</div>
+              </td>
+              <td>{{ item.duration || '—' }}</td>
+              <td>
+                {{ money(item.price_n1_cents) }}
+                <div v-if="nextPrice(item.price_n1_cents)" class="erp-muted">
+                  {{ money(nextPrice(item.price_n1_cents)) }}
+                </div>
+              </td>
+              <td>
+                {{ money(item.price_n2_cents) }}
+                <div v-if="nextPrice(item.price_n2_cents)" class="erp-muted">
+                  {{ money(nextPrice(item.price_n2_cents)) }}
+                </div>
+              </td>
+              <td>
+                {{ money(item.price_n3_cents) }}
+                <div v-if="nextPrice(item.price_n3_cents)" class="erp-muted">
+                  {{ money(nextPrice(item.price_n3_cents)) }}
+                </div>
+              </td>
+              <td v-if="!simulating">
+                <div class="erp-order">
+                  <button class="erp-icon" type="button" @click="startEdit(item)">Editar</button>
+                  <button class="erp-icon" type="button" @click="remove(item)">Quitar</button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <form class="account-edit" @submit.prevent="save">
+      <h2>{{ editing ? `Editar ${editing.name}` : 'Nuevo servicio' }}</h2>
+      <label class="admin-field">
+        <span>Categoría</span>
+        <input v-model="form.category" required />
+      </label>
+      <label class="admin-field">
+        <span>Servicio</span>
+        <input v-model="form.name" required />
+      </label>
+      <label class="admin-field">
+        <span>Duración</span>
+        <input v-model="form.duration" />
+      </label>
+      <label class="admin-field">
+        <span>Notas</span>
+        <textarea v-model="form.notes" rows="3" />
+      </label>
+      <label class="admin-field">
+        <span>Precio N1</span>
+        <input v-model="form.n1" inputmode="decimal" placeholder="Vacío si no aplica" />
+      </label>
+      <label class="admin-field">
+        <span>Precio N2</span>
+        <input v-model="form.n2" inputmode="decimal" />
+      </label>
+      <label class="admin-field">
+        <span>Precio N3</span>
+        <input v-model="form.n3" inputmode="decimal" />
+      </label>
+      <p v-if="formError" class="admin-error">{{ formError }}</p>
+      <div class="finance-actions">
+        <button class="erp-primary" type="submit" :disabled="saving">
+          {{ editing ? 'Guardar' : 'Agregar' }}
+        </button>
+        <button v-if="editing" class="erp-ghost" type="button" @click="resetForm">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</template>

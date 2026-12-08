@@ -24,7 +24,7 @@ interface NavItem {
   label: string
   group: string
   keywords: string
-  icon: 'home' | 'agenda' | 'money' | 'site' | 'users'
+  icon: 'home' | 'agenda' | 'money' | 'site' | 'users' | 'prices' | 'quote' | 'stock'
 }
 
 const catalog: NavItem[] = [
@@ -48,6 +48,27 @@ const catalog: NavItem[] = [
     group: 'Operación',
     keywords: 'reparto ahorro isr ingresos gastos proyectos dinero',
     icon: 'money',
+  },
+  {
+    to: '/admin/precios',
+    label: 'Precios',
+    group: 'Operación',
+    keywords: 'lista servicios productos inflación tarifas',
+    icon: 'prices',
+  },
+  {
+    to: '/admin/cotizaciones',
+    label: 'Cotizaciones',
+    group: 'Operación',
+    keywords: 'cotizar clientes pdf presupuesto',
+    icon: 'quote',
+  },
+  {
+    to: '/admin/almacen',
+    label: 'Almacén',
+    group: 'Operación',
+    keywords: 'inventario estudio equipo cosas stock',
+    icon: 'stock',
   },
   {
     to: '/admin/ajustes',
@@ -80,6 +101,7 @@ const tabs = computed(() =>
 
 function tabLabel(item: NavItem) {
   if (item.to === '/admin/ajustes') return 'Página'
+  if (item.to === '/admin/cotizaciones') return 'Cotiza'
   return item.label
 }
 
@@ -92,6 +114,9 @@ const here = computed(() => {
   if (route.path.startsWith('/admin/usuarios')) return 'Cuentas'
   if (route.path.startsWith('/admin/agenda')) return 'Agenda'
   if (route.path.startsWith('/admin/finanzas')) return 'Finanzas'
+  if (route.path.startsWith('/admin/precios')) return 'Precios'
+  if (route.path.startsWith('/admin/cotizaciones')) return 'Cotizaciones'
+  if (route.path.startsWith('/admin/almacen')) return 'Almacén'
   if (inSite.value) return 'Página web'
   return 'Inicio'
 })
@@ -187,6 +212,18 @@ async function logout() {
                 <rect x="3" y="6" width="18" height="12" rx="2" />
                 <path d="M3 10h18" />
               </svg>
+              <svg v-else-if="item.icon === 'prices'" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M7 7h10v10H7z" />
+                <path d="M9 11h6M9 14h4" />
+              </svg>
+              <svg v-else-if="item.icon === 'quote'" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 4h9l3 3v13H6z" />
+                <path d="M15 4v4h4M8 12h8M8 16h5" />
+              </svg>
+              <svg v-else-if="item.icon === 'stock'" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 8l9-4 9 4-9 4-9-4z" />
+                <path d="M3 8v8l9 4 9-4V8" />
+              </svg>
               <svg v-else-if="item.icon === 'site'" viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="3" y="4" width="18" height="16" rx="2" />
                 <path d="M3 9h18" />
@@ -254,6 +291,18 @@ async function logout() {
         <svg v-else-if="item.icon === 'money'" viewBox="0 0 24 24" aria-hidden="true">
           <rect x="3" y="6" width="18" height="12" rx="2" />
           <path d="M3 10h18" />
+        </svg>
+        <svg v-else-if="item.icon === 'prices'" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M7 7h10v10H7z" />
+          <path d="M9 11h6M9 14h4" />
+        </svg>
+        <svg v-else-if="item.icon === 'quote'" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 4h9l3 3v13H6z" />
+          <path d="M15 4v4h4M8 12h8M8 16h5" />
+        </svg>
+        <svg v-else-if="item.icon === 'stock'" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 8l9-4 9 4-9 4-9-4z" />
+          <path d="M3 8v8l9 4 9-4V8" />
         </svg>
         <svg v-else-if="item.icon === 'site'" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 7h16l-1.2 11H5.2L4 7z" />

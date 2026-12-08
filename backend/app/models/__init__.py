@@ -19,6 +19,14 @@ from app.models.finance import LedgerEntry, StudioProject
 from app.models.jobs import Job
 from app.models.leads import Lead, LeadEvent
 from app.models.media import MediaAsset
+from app.models.studio_ops import (
+    CatalogService,
+    PriceAdjustment,
+    Quote,
+    QuoteClient,
+    QuoteLine,
+    StockItem,
+)
 from app.models.users import SiteSettings, User
 
 __all__ = [
@@ -26,6 +34,7 @@ __all__ = [
     "Base",
     "BioLink",
     "BioLinkClick",
+    "CatalogService",
     "Faq",
     "Job",
     "Lead",
@@ -38,9 +47,14 @@ __all__ = [
     "PortfolioItemCredit",
     "PortfolioItemService",
     "PreviewToken",
+    "PriceAdjustment",
+    "Quote",
+    "QuoteClient",
+    "QuoteLine",
     "RefreshToken",
     "Service",
     "SiteSettings",
+    "StockItem",
     "StudioProject",
     "TeamMember",
     "Testimonial",
