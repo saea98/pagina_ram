@@ -35,6 +35,10 @@ const priorityLabels: Record<Priority, string> = {
   medium: 'Media',
   low: 'Baja',
 }
+const priorityOptions = (Object.keys(priorityLabels) as Priority[]).map((value) => ({
+  value,
+  label: priorityLabels[value],
+}))
 const filters: { id: Filter; label: string }[] = [
   { id: 'open', label: 'Abiertos' },
   { id: 'overdue', label: 'Vencidos' },
@@ -172,6 +176,36 @@ async function saveItem() {
   }
 }
 
+async function saveCell(
+  item: AgendaItem,
+  field: 'artist_name' | 'title' | 'notes' | 'due_on' | 'priority',
+  value: string,
+) {
+  const body: Record<string, string | null> = {}
+  if (field === 'artist_name' || field === 'title') {
+    if (!value.trim()) {
+      toast.value = field === 'title' ? 'Escribe el pendiente.' : 'Escribe el artista.'
+      return
+    }
+    body[field] = value.trim()
+  } else if (field === 'notes') {
+    body.notes = value.trim() || null
+  } else if (field === 'due_on') {
+    body.due_on = value || null
+  } else if (value === 'high' || value === 'medium' || value === 'low') {
+    body.priority = value
+  } else {
+    return
+  }
+  try {
+    await adminFetch(`/admin/agenda/${item.id}`, { method: 'PATCH', body })
+    toast.value = 'Dato actualizado.'
+    await load()
+  } catch (error) {
+    toast.value = adminErrorMessage(error)
+  }
+}
+
 async function setStatus(item: AgendaItem, status: Status) {
   try {
     await adminFetch(`/admin/agenda/${item.id}`, { method: 'PATCH', body: { status } })
@@ -284,6 +318,9 @@ await load()
       <button class="erp-primary" type="submit" :disabled="saving">Anotar</button>
     </form>
 
+    <p class="finance-note">
+      Doble clic en un dato para cambiarlo. Un clic en el pendiente abre el resto.
+    </p>
     <p v-if="loadError" class="admin-error">{{ loadError }}</p>
     <p v-else-if="report && !report.items.length" class="admin-hint">
       No hay pendientes con ese filtro.
@@ -316,26 +353,58 @@ await load()
                 @change="toggleDone(item)"
               />
             </td>
-            <td>{{ item.artist_name }}</td>
             <td>
-              <button
-                class="erp-name"
-                type="button"
-                :class="{ 'agenda-title': true, 'is-done': item.status === 'done' }"
-                @click="edit(item)"
+              <AdminInlineEdit
+                :text="item.artist_name"
+                label="artista"
+                list="agenda-artists"
+                @save="saveCell(item, 'artist_name', $event)"
+              />
+            </td>
+            <td>
+              <AdminInlineEdit
+                :text="item.title"
+                label="pendiente"
+                @pick="edit(item)"
+                @save="saveCell(item, 'title', $event)"
               >
-                {{ item.title }}
-              </button>
-              <div v-if="item.notes" class="erp-muted">{{ item.notes }}</div>
+                <span
+                  class="erp-name"
+                  :class="{ 'agenda-title': true, 'is-done': item.status === 'done' }"
+                >
+                  {{ item.title }}
+                </span>
+              </AdminInlineEdit>
+              <AdminInlineEdit
+                :text="item.notes ?? ''"
+                label="nota"
+                @save="saveCell(item, 'notes', $event)"
+              >
+                <div class="erp-muted">{{ item.notes || '—' }}</div>
+              </AdminInlineEdit>
             </td>
             <td :class="{ 'is-loss': item.overdue }">
-              {{ item.due_on ? when(item.due_on) : 'Sin fecha' }}
+              <AdminInlineEdit
+                :text="item.due_on ?? ''"
+                label="fecha"
+                type="date"
+                @save="saveCell(item, 'due_on', $event)"
+              >
+                {{ item.due_on ? when(item.due_on) : 'Sin fecha' }}
+              </AdminInlineEdit>
               <span v-if="item.overdue"> · Vencido</span>
             </td>
             <td>
-              <span class="erp-status" :data-status="item.priority">
-                {{ priorityLabels[item.priority] }}
-              </span>
+              <AdminInlineEdit
+                :text="item.priority"
+                label="prioridad"
+                :options="priorityOptions"
+                @save="saveCell(item, 'priority', $event)"
+              >
+                <span class="erp-status" :data-status="item.priority">
+                  {{ priorityLabels[item.priority] }}
+                </span>
+              </AdminInlineEdit>
             </td>
             <td>
               <select class="agenda-status" :value="item.status" @change="onStatus(item, $event)">

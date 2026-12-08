@@ -65,6 +65,10 @@ const priorityLabels: Record<Priority, string> = {
   medium: 'Media',
   low: 'Baja',
 }
+const priorityOptions = (Object.keys(priorityLabels) as Priority[]).map((value) => ({
+  value,
+  label: priorityLabels[value],
+}))
 const pesos = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' })
 const toast = useState('admin-toast', () => '')
 
@@ -142,6 +146,34 @@ async function loadPieces() {
     pieces.value = stats.top_pieces
   } catch {
     pieces.value = []
+  }
+}
+
+async function saveTask(
+  item: AgendaItem,
+  field: 'artist_name' | 'title' | 'due_on' | 'priority',
+  value: string,
+) {
+  const body: Record<string, string | null> = {}
+  if (field === 'artist_name' || field === 'title') {
+    if (!value.trim()) {
+      toast.value = field === 'title' ? 'Escribe el pendiente.' : 'Escribe el artista.'
+      return
+    }
+    body[field] = value.trim()
+  } else if (field === 'due_on') {
+    body.due_on = value || null
+  } else if (value === 'high' || value === 'medium' || value === 'low') {
+    body.priority = value
+  } else {
+    return
+  }
+  try {
+    await adminFetch(`/admin/agenda/${item.id}`, { method: 'PATCH', body })
+    toast.value = 'Dato actualizado.'
+    await loadAgenda()
+  } catch (error) {
+    toast.value = adminErrorMessage(error)
   }
 }
 
@@ -297,13 +329,40 @@ await Promise.all([loadFinance(), loadAgenda(), loadPieces()])
             @change="toggleDone(item)"
           />
           <span>
-            <strong>{{ item.title }}</strong>
+            <AdminInlineEdit
+              :text="item.title"
+              label="pendiente"
+              @save="saveTask(item, 'title', $event)"
+            >
+              <strong>{{ item.title }}</strong>
+            </AdminInlineEdit>
             <small>
-              {{ item.artist_name }}
-              · {{ item.due_on ? when(item.due_on) : 'Sin fecha' }}
+              <AdminInlineEdit
+                :text="item.artist_name"
+                label="artista"
+                @save="saveTask(item, 'artist_name', $event)"
+              />
+              ·
+              <AdminInlineEdit
+                :text="item.due_on ?? ''"
+                label="fecha"
+                type="date"
+                @save="saveTask(item, 'due_on', $event)"
+              >
+                {{ item.due_on ? when(item.due_on) : 'Sin fecha' }}
+              </AdminInlineEdit>
             </small>
           </span>
-          <em :class="{ 'is-loss': item.overdue }">{{ priorityLabels[item.priority] }}</em>
+          <em :class="{ 'is-loss': item.overdue }">
+            <AdminInlineEdit
+              :text="item.priority"
+              label="prioridad"
+              :options="priorityOptions"
+              @save="saveTask(item, 'priority', $event)"
+            >
+              {{ priorityLabels[item.priority] }}
+            </AdminInlineEdit>
+          </em>
         </article>
       </section>
     </div>
@@ -429,6 +488,7 @@ await Promise.all([loadFinance(), loadAgenda(), loadPieces()])
             </h2>
             <NuxtLink class="erp-ghost" to="/admin/agenda">Ver la agenda</NuxtLink>
           </div>
+          <p class="finance-note">Doble clic en un dato del pendiente para cambiarlo.</p>
           <p v-if="agendaError" class="admin-error">{{ agendaError }}</p>
           <p v-else-if="agenda && !openTasks.length" class="admin-hint">
             No hay pendientes abiertos.
@@ -455,16 +515,42 @@ await Promise.all([loadFinance(), loadAgenda(), loadPieces()])
                       @change="toggleDone(item)"
                     />
                   </td>
-                  <td>{{ item.artist_name }}</td>
-                  <td>{{ item.title }}</td>
+                  <td>
+                    <AdminInlineEdit
+                      :text="item.artist_name"
+                      label="artista"
+                      @save="saveTask(item, 'artist_name', $event)"
+                    />
+                  </td>
+                  <td>
+                    <AdminInlineEdit
+                      :text="item.title"
+                      label="pendiente"
+                      @save="saveTask(item, 'title', $event)"
+                    />
+                  </td>
                   <td :class="{ 'is-loss': item.overdue }">
-                    {{ item.due_on ? when(item.due_on) : 'Sin fecha' }}
+                    <AdminInlineEdit
+                      :text="item.due_on ?? ''"
+                      label="fecha"
+                      type="date"
+                      @save="saveTask(item, 'due_on', $event)"
+                    >
+                      {{ item.due_on ? when(item.due_on) : 'Sin fecha' }}
+                    </AdminInlineEdit>
                     <div v-if="item.overdue" class="erp-muted">Vencido</div>
                   </td>
                   <td>
-                    <span class="erp-status" :data-status="item.priority">
-                      {{ priorityLabels[item.priority] }}
-                    </span>
+                    <AdminInlineEdit
+                      :text="item.priority"
+                      label="prioridad"
+                      :options="priorityOptions"
+                      @save="saveTask(item, 'priority', $event)"
+                    >
+                      <span class="erp-status" :data-status="item.priority">
+                        {{ priorityLabels[item.priority] }}
+                      </span>
+                    </AdminInlineEdit>
                   </td>
                 </tr>
               </tbody>
