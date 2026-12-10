@@ -28,6 +28,8 @@ const editingItemId = ref('')
 const categoryName = ref('')
 const categoryField = ref<HTMLInputElement | null>(null)
 const itemField = ref<HTMLInputElement | null>(null)
+const draggingId = ref('')
+const overCategoryId = ref('')
 const form = reactive({ category_id: '', name: '', quantity: '1', notes: '' })
 
 const editingCategory = computed(
@@ -35,6 +37,9 @@ const editingCategory = computed(
 )
 const editingItem = computed(
   () => items.value.find((item) => item.id === editingItemId.value) ?? null,
+)
+const draggingCategoryId = computed(
+  () => items.value.find((item) => item.id === draggingId.value)?.category_id ?? '',
 )
 const groups = computed(() =>
   [...categories.value]
@@ -197,6 +202,57 @@ async function removeCategory(category: StockCategory) {
   }
 }
 
+function onDragStart(event: DragEvent, item: StockItem) {
+  const target = event.target
+  if (target instanceof Element && target.closest('button, input, textarea, select, a')) {
+    event.preventDefault()
+    return
+  }
+  draggingId.value = item.id
+  if (event.dataTransfer) {
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData('text/plain', item.id)
+  }
+}
+
+function onDragEnd() {
+  draggingId.value = ''
+  overCategoryId.value = ''
+}
+
+function onDragOver(event: DragEvent, categoryId: string) {
+  event.preventDefault()
+  if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
+  overCategoryId.value = categoryId
+}
+
+function onDragLeave(event: DragEvent, categoryId: string) {
+  const next = event.relatedTarget
+  const current = event.currentTarget
+  if (current instanceof Node && next instanceof Node && current.contains(next)) return
+  if (overCategoryId.value === categoryId) overCategoryId.value = ''
+}
+
+async function onDrop(event: DragEvent, categoryId: string) {
+  event.preventDefault()
+  const id = event.dataTransfer?.getData('text/plain') || draggingId.value
+  const item = items.value.find((row) => row.id === id)
+  onDragEnd()
+  if (!item || item.category_id === categoryId) return
+  const previous = item.category_id
+  item.category_id = categoryId
+  try {
+    await adminFetch(`/admin/stock/${item.id}`, {
+      method: 'PATCH',
+      body: { category_id: categoryId },
+    })
+    toast.value = 'Artículo movido.'
+  } catch (error) {
+    item.category_id = previous
+    toast.value = adminErrorMessage(error)
+  }
+}
+
 async function remove(item: StockItem) {
   if (!confirm(`¿Quitar “${item.name}” del almacén?`)) return
   try {
@@ -215,8 +271,8 @@ await load()
 <template>
   <div>
     <p class="finance-note">
-      Lo que hay en el estudio, ordenado por categoría. La cantidad es la que queda a la mano. Doble
-      clic en un dato para cambiarlo.
+      Lo que hay en el estudio, ordenado por categoría. Arrastra un artículo a otra categoría para
+      moverlo. Doble clic en un dato para cambiarlo.
     </p>
     <Teleport to="#admin-head-actions">
       <div class="price-bar-actions">
@@ -227,7 +283,17 @@ await load()
       </div>
     </Teleport>
     <p v-if="loadError" class="admin-error">{{ loadError }}</p>
-    <section v-for="group in groups" :key="group.id" class="price-group">
+    <section
+      v-for="group in groups"
+      :key="group.id"
+      class="price-group"
+      :class="{
+        'is-drop': overCategoryId === group.id && draggingId && draggingCategoryId !== group.id,
+      }"
+      @dragover="onDragOver($event, group.id)"
+      @dragleave="onDragLeave($event, group.id)"
+      @drop="onDrop($event, group.id)"
+    >
       <div class="dash-head">
         <h2>{{ group.name }}</h2>
         <div class="erp-order">
@@ -246,7 +312,14 @@ await load()
             </tr>
           </thead>
           <tbody>
-            <tr v-for="item in group.items" :key="item.id">
+            <tr
+              v-for="item in group.items"
+              :key="item.id"
+              draggable="true"
+              :class="{ 'is-dragging': draggingId === item.id }"
+              @dragstart="onDragStart($event, item)"
+              @dragend="onDragEnd"
+            >
               <td>
                 <AdminInlineEdit
                   :text="item.name"
