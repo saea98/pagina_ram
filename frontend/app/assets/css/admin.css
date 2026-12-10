@@ -1796,13 +1796,17 @@ button.erp-name {
   align-items: flex-end;
 }
 
+.quote-builder .finance-actions .admin-field {
+  margin-bottom: 0;
+}
+
 .quote-add-client {
   align-self: flex-end;
-  min-height: 40px;
-  padding: 0 12px;
+  height: 48px;
+  padding: 0 14px;
   border: 0;
-  border-radius: var(--radius-panel);
-  background: var(--maroon);
+  border-radius: var(--radius-input);
+  background: var(--cherry);
   color: var(--cream);
   font: inherit;
   font-size: 0.875rem;
