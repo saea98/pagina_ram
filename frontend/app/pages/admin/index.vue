@@ -377,7 +377,7 @@ await Promise.all([loadFinance(), loadAgenda(), loadPieces()])
 
       <p v-if="financeError" class="admin-error">{{ financeError }}</p>
 
-      <section v-if="finance" class="admin-stats">
+      <section v-if="finance" class="admin-stats dash-kpis">
         <article class="admin-stat">
           <span>Cobrado</span>
           <b>{{ money(finance.settlement.income_cents) }}</b>

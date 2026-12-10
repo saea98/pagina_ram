@@ -277,7 +277,7 @@ await load()
       <button class="erp-primary" type="button" @click="startCreate">Nuevo pendiente</button>
     </div>
 
-    <div class="admin-tabs" role="group" aria-label="Filtrar pendientes">
+    <div class="admin-tabs agenda-tabs" role="group" aria-label="Filtrar pendientes">
       <button
         v-for="item in filters"
         :key="item.id"
