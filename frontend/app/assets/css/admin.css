@@ -1792,6 +1792,24 @@ button.erp-name {
   max-width: none;
 }
 
+.quote-builder .finance-actions {
+  align-items: flex-end;
+}
+
+.quote-add-client {
+  align-self: flex-end;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-panel);
+  background: var(--maroon);
+  color: var(--cream);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .quote-sheet {
   margin-top: 32px;
   padding: 24px;

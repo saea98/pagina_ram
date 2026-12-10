@@ -322,7 +322,7 @@ await load()
             <option value="3">N3</option>
           </select>
         </label>
-        <button class="erp-ghost" type="button" @click="addClient">Agregar cliente</button>
+        <button class="quote-add-client" type="button" @click="addClient">Agregar cliente</button>
       </div>
       <label class="admin-field">
         <span>Proyecto</span>
