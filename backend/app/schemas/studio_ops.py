@@ -139,9 +139,21 @@ class QuoteListOut(BaseModel):
     clients: list[ClientOut]
 
 
+class StockCategoryIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=120)
+
+
+class StockCategoryOut(BaseModel):
+    id: UUID
+    name: str
+
+
 class StockIn(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
+    category_id: UUID
     name: str = Field(min_length=1, max_length=160)
     quantity: int = Field(ge=0, le=100000)
     notes: str | None = None
@@ -150,6 +162,7 @@ class StockIn(BaseModel):
 class StockPatch(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
+    category_id: UUID | None = None
     name: str | None = Field(default=None, min_length=1, max_length=160)
     quantity: int | None = Field(default=None, ge=0, le=100000)
     notes: str | None = None
@@ -157,9 +170,15 @@ class StockPatch(BaseModel):
 
 class StockOut(BaseModel):
     id: UUID
+    category_id: UUID
     name: str
     quantity: int
     notes: str | None
+
+
+class StockListOut(BaseModel):
+    categories: list[StockCategoryOut]
+    items: list[StockOut]
 
 
 class IdOut(BaseModel):

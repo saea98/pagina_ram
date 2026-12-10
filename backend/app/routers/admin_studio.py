@@ -18,8 +18,9 @@ from app.schemas.studio_ops import (
     ServiceIn,
     ServiceListOut,
     ServicePatch,
+    StockCategoryIn,
     StockIn,
-    StockOut,
+    StockListOut,
     StockPatch,
 )
 from app.services import studio_ops
@@ -98,9 +99,24 @@ async def delete_quote(quote_id: UUID, session: SessionDep) -> None:
     await studio_ops.delete_quote(session, quote_id)
 
 
-@router.get("/stock", response_model=list[StockOut])
-async def list_stock(session: SessionDep) -> list[StockOut]:
+@router.get("/stock", response_model=StockListOut)
+async def list_stock(session: SessionDep) -> StockListOut:
     return await studio_ops.list_stock(session)
+
+
+@router.post("/stock/categories", response_model=IdOut, status_code=201)
+async def create_category(body: StockCategoryIn, session: SessionDep) -> IdOut:
+    return IdOut(id=await studio_ops.create_category(session, body))
+
+
+@router.patch("/stock/categories/{category_id}", status_code=204)
+async def update_category(category_id: UUID, body: StockCategoryIn, session: SessionDep) -> None:
+    await studio_ops.update_category(session, category_id, body)
+
+
+@router.delete("/stock/categories/{category_id}", status_code=204)
+async def delete_category(category_id: UUID, session: SessionDep) -> None:
+    await studio_ops.delete_category(session, category_id)
 
 
 @router.post("/stock", response_model=IdOut, status_code=201)

@@ -25,6 +25,7 @@ from app.models.studio_ops import (
     Quote,
     QuoteClient,
     QuoteLine,
+    StockCategory,
     StockItem,
 )
 from app.models.users import SiteSettings, User
@@ -54,6 +55,7 @@ __all__ = [
     "RefreshToken",
     "Service",
     "SiteSettings",
+    "StockCategory",
     "StockItem",
     "StudioProject",
     "TeamMember",

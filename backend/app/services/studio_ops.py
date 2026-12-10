@@ -10,6 +10,7 @@ from app.models.studio_ops import (
     Quote,
     QuoteClient,
     QuoteLine,
+    StockCategory,
     StockItem,
 )
 from app.schemas.studio_ops import (
@@ -26,7 +27,10 @@ from app.schemas.studio_ops import (
     ServiceListOut,
     ServiceOut,
     ServicePatch,
+    StockCategoryIn,
+    StockCategoryOut,
     StockIn,
+    StockListOut,
     StockOut,
     StockPatch,
 )
@@ -284,17 +288,65 @@ async def delete_quote(session: AsyncSession, quote_id: uuid.UUID) -> None:
     await session.commit()
 
 
-async def list_stock(session: AsyncSession) -> list[StockOut]:
+async def list_stock(session: AsyncSession) -> StockListOut:
+    categories = list(
+        await session.scalars(
+            select(StockCategory)
+            .where(StockCategory.deleted_at.is_(None))
+            .order_by(StockCategory.name)
+        )
+    )
     rows = list(
         await session.scalars(
             select(StockItem).where(StockItem.deleted_at.is_(None)).order_by(StockItem.name)
         )
     )
-    return [_stock_out(row) for row in rows]
+    return StockListOut(
+        categories=[StockCategoryOut(id=row.id, name=row.name) for row in categories],
+        items=[_stock_out(row) for row in rows],
+    )
+
+
+async def create_category(session: AsyncSession, body: StockCategoryIn) -> uuid.UUID:
+    if await _category_taken(session, body.name):
+        raise AppError("Ya hay una categoría con ese nombre.")
+    row = StockCategory(name=body.name)
+    session.add(row)
+    await session.commit()
+    return row.id
+
+
+async def update_category(
+    session: AsyncSession, category_id: uuid.UUID, body: StockCategoryIn
+) -> None:
+    row = await _category(session, category_id)
+    if await _category_taken(session, body.name, row.id):
+        raise AppError("Ya hay una categoría con ese nombre.")
+    row.name = body.name
+    await session.commit()
+
+
+async def delete_category(session: AsyncSession, category_id: uuid.UUID) -> None:
+    row = await _category(session, category_id)
+    used = await session.scalar(
+        select(StockItem.id)
+        .where(StockItem.category_id == row.id, StockItem.deleted_at.is_(None))
+        .limit(1)
+    )
+    if used is not None:
+        raise AppError("Pasa los artículos a otra categoría antes de quitarla.")
+    row.deleted_at = datetime.now(UTC)
+    await session.commit()
 
 
 async def create_stock(session: AsyncSession, body: StockIn) -> uuid.UUID:
-    row = StockItem(name=body.name, quantity=body.quantity, notes=_blank(body.notes))
+    await _category(session, body.category_id)
+    row = StockItem(
+        category_id=body.category_id,
+        name=body.name,
+        quantity=body.quantity,
+        notes=_blank(body.notes),
+    )
     session.add(row)
     await session.commit()
     return row.id
@@ -303,6 +355,9 @@ async def create_stock(session: AsyncSession, body: StockIn) -> uuid.UUID:
 async def update_stock(session: AsyncSession, item_id: uuid.UUID, body: StockPatch) -> None:
     row = await _stock(session, item_id)
     data = body.model_dump(exclude_unset=True)
+    if "category_id" in data and isinstance(data["category_id"], uuid.UUID):
+        await _category(session, data["category_id"])
+        row.category_id = data["category_id"]
     if "name" in data and isinstance(data["name"], str):
         row.name = data["name"]
     if "quantity" in data and isinstance(data["quantity"], int):
@@ -406,7 +461,30 @@ async def _lines_for(
 
 
 def _stock_out(row: StockItem) -> StockOut:
-    return StockOut(id=row.id, name=row.name, quantity=row.quantity, notes=row.notes)
+    return StockOut(
+        id=row.id,
+        category_id=row.category_id,
+        name=row.name,
+        quantity=row.quantity,
+        notes=row.notes,
+    )
+
+
+async def _category(session: AsyncSession, category_id: uuid.UUID) -> StockCategory:
+    row = await session.get(StockCategory, category_id)
+    if row is None or row.deleted_at is not None:
+        raise NotFound("No encontramos esa categoría.")
+    return row
+
+
+async def _category_taken(
+    session: AsyncSession, name: str, current: uuid.UUID | None = None
+) -> bool:
+    rows = list(
+        await session.scalars(select(StockCategory).where(StockCategory.deleted_at.is_(None)))
+    )
+    folded = name.casefold()
+    return any(row.id != current and row.name.casefold() == folded for row in rows)
 
 
 async def _service(session: AsyncSession, item_id: uuid.UUID) -> CatalogService:

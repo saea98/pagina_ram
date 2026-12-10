@@ -1878,10 +1878,23 @@ button.erp-name {
   padding-top: 20px;
 }
 
+.stock-fields {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) minmax(160px, 1.4fr) 110px minmax(140px, 1.2fr);
+  gap: 12px;
+  align-items: end;
+}
+
+.stock-fields .admin-field {
+  min-width: 0;
+  margin-bottom: 0;
+}
+
 @media (max-width: 900px) {
   .price-fields,
   .quote-fields,
-  .quote-fields:has(.quote-level) {
+  .quote-fields:has(.quote-level),
+  .stock-fields {
     grid-template-columns: 1fr 1fr;
   }
 }

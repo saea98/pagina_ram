@@ -112,13 +112,26 @@ async def test_prices_inflation_quotes_and_stock(client: AsyncClient) -> None:
     unchanged = await client.get(f"/api/v1/admin/quotes/{quote['id']}", headers=headers)
     assert unchanged.json()["total_cents"] == 170_000
 
+    category = await client.post(
+        "/api/v1/admin/stock/categories",
+        headers=headers,
+        json={"name": "Microfonía"},
+    )
+    assert category.status_code == 201, category.text
     stock = await client.post(
         "/api/v1/admin/stock",
         headers=headers,
-        json={"name": "Micrófono de prueba", "quantity": 2, "notes": "Estante A"},
+        json={
+            "category_id": category.json()["id"],
+            "name": "Micrófono de prueba",
+            "quantity": 2,
+            "notes": "Estante A",
+        },
     )
     assert stock.status_code == 201, stock.text
     listed = await client.get("/api/v1/admin/stock", headers=headers)
-    assert any(item["name"] == "Micrófono de prueba" for item in listed.json())
+    body = listed.json()
+    assert any(item["name"] == "Microfonía" for item in body["categories"])
+    assert any(item["name"] == "Micrófono de prueba" for item in body["items"])
     removed = await client.delete(f"/api/v1/admin/stock/{stock.json()['id']}", headers=headers)
     assert removed.status_code == 204

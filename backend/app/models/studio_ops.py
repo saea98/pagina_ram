@@ -94,12 +94,25 @@ class QuoteLine(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
 
 
+class StockCategory(UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin, Base):
+    """Un grupo del almacén, aunque todavía no tenga artículos."""
+
+    __tablename__ = "stock_categories"
+
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+
+
 class StockItem(UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin, Base):
     """Algo que está en el estudio: cantidad a la mano."""
 
     __tablename__ = "stock_items"
     __table_args__ = (CheckConstraint("quantity >= 0", name="quantity_nonneg"),)
 
+    category_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("stock_categories.id"),
+        nullable=False,
+        index=True,
+    )
     name: Mapped[str] = mapped_column(Text, nullable=False)
     quantity: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     notes: Mapped[str | None] = mapped_column(Text)
