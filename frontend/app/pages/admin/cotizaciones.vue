@@ -36,6 +36,7 @@ interface ServiceItem {
   id: string
   category: string
   name: string
+  duration: string | null
   notes: string | null
   price_n1_cents: number | null
   price_n2_cents: number | null
@@ -93,6 +94,35 @@ const preview = computed(() => {
 
 function money(cents: number) {
   return pesos.format(cents / 100)
+}
+
+function sheetMoney(cents: number) {
+  const whole = cents % 100 === 0
+  return (cents / 100).toLocaleString('es-MX', {
+    style: 'currency',
+    currency: 'MXN',
+    minimumFractionDigits: whole ? 0 : 2,
+    maximumFractionDigits: whole ? 0 : 2,
+  })
+}
+
+function longDate(value: string) {
+  const [year, month, day] = value.split('-').map(Number)
+  if (!year || !month || !day) return value || '—'
+  return new Intl.DateTimeFormat('es-MX', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(year, month - 1, day))
+}
+
+function durationOf(serviceId: string) {
+  return services.value.find((item) => item.id === serviceId)?.duration?.trim() ?? ''
+}
+
+function priced(value: string) {
+  const cents = toCents(value)
+  return cents == null ? '—' : sheetMoney(cents)
 }
 
 function toCents(value: string) {
@@ -324,118 +354,209 @@ await load()
     <Teleport to="body">
       <div
         v-if="dialogOpen"
-        class="admin-modal no-print"
+        class="admin-modal"
         role="dialog"
         aria-modal="true"
         aria-labelledby="quote-dialog-title"
         @keydown.esc="closeDialog"
       >
         <button
-          class="admin-modal-backdrop"
+          class="admin-modal-backdrop no-print"
           type="button"
           aria-label="Cancelar"
           @click="closeDialog"
         />
-        <form class="admin-modal-panel is-wide" @submit.prevent="save">
-          <div class="admin-modal-head">
-            <h2 id="quote-dialog-title">
-              {{ editing ? editing.number : 'Nueva cotización' }}
-            </h2>
-          </div>
-          <div class="quote-fields">
-            <label class="admin-field">
-              <span>Cliente</span>
-              <input
-                ref="firstField"
-                v-model="clientName"
-                list="quote-clients"
-                autocomplete="off"
-                required
-                @input="onClientName"
-              />
-              <datalist id="quote-clients">
-                <option v-for="client in clients" :key="client.id" :value="client.name">
-                  N{{ client.level }}
-                </option>
-              </datalist>
-            </label>
-            <label v-if="clientName.trim() && !matchedClient" class="admin-field quote-level">
-              <span>Nivel</span>
-              <select v-model="newLevel" @change="draft.level = newLevel">
-                <option value="1">N1</option>
-                <option value="2">N2</option>
-                <option value="3">N3</option>
-              </select>
-            </label>
-            <label class="admin-field">
-              <span>Proyecto</span>
-              <input v-model="draft.project_name" required />
-            </label>
-            <label class="admin-field">
-              <span>Lista de precios</span>
-              <select v-model="draft.level">
-                <option value="1">N1</option>
-                <option value="2">N2</option>
-                <option value="3">N3</option>
-              </select>
-            </label>
-            <label class="admin-field">
-              <span>Fecha</span>
-              <input v-model="draft.issued_on" type="date" required />
-            </label>
-            <label class="admin-field">
-              <span>Validez (días)</span>
-              <input v-model="draft.valid_days" type="number" min="1" max="365" required />
-            </label>
-            <label class="admin-field">
-              <span>Descuento (%)</span>
-              <input v-model="draft.discount" inputmode="decimal" />
-            </label>
-          </div>
-
-          <div v-for="(line, index) in draft.lines" :key="index" class="finance-entry">
-            <label class="admin-field">
-              <span>Servicio de la lista</span>
-              <select v-model="line.service_id" @change="onService(line)">
-                <option value="">Escribirlo</option>
-                <option v-for="service in services" :key="service.id" :value="service.id">
-                  {{ service.category }} · {{ service.name }}
-                </option>
-              </select>
-            </label>
-            <label class="admin-field">
-              <span>Concepto</span>
-              <input v-model="line.name" required />
-            </label>
-            <label class="admin-field">
-              <span>Cantidad</span>
-              <input v-model="line.quantity" type="number" min="1" required />
-            </label>
-            <label class="admin-field">
-              <span>Precio unitario</span>
-              <input v-model="line.unit" inputmode="decimal" required />
-            </label>
-            <label class="admin-field">
-              <span>Notas</span>
-              <input v-model="line.notes" />
-            </label>
-            <button class="erp-ghost" type="button" @click="draft.lines.splice(index, 1)">
-              Quitar renglón
+        <form class="admin-modal-panel quote-preview" @submit.prevent="save">
+          <article class="quote-sheet">
+            <header class="quote-mast">
+              <img src="/brand/logo-cherries.png" alt="" width="44" height="38" />
+              <p class="quote-brand">Cherry Studios</p>
+              <p id="quote-dialog-title" class="quote-kicker">
+                Cotización {{ editing?.number || '' }}
+              </p>
+            </header>
+            <dl class="quote-meta">
+              <div>
+                <dt>Cliente</dt>
+                <dd>
+                  <input
+                    ref="firstField"
+                    v-model="clientName"
+                    class="quote-edit"
+                    list="quote-clients"
+                    autocomplete="off"
+                    required
+                    @input="onClientName"
+                  />
+                  <datalist id="quote-clients">
+                    <option v-for="client in clients" :key="client.id" :value="client.name">
+                      N{{ client.level }}
+                    </option>
+                  </datalist>
+                </dd>
+              </div>
+              <div>
+                <dt>Proyecto</dt>
+                <dd>
+                  <input v-model="draft.project_name" class="quote-edit" required />
+                </dd>
+              </div>
+              <div>
+                <dt>Número</dt>
+                <dd>{{ editing?.number || 'Se asigna al guardar' }}</dd>
+              </div>
+              <div>
+                <dt>Fecha</dt>
+                <dd class="quote-date">
+                  <span>{{ longDate(draft.issued_on) }}</span>
+                  <input v-model="draft.issued_on" class="no-print" type="date" required />
+                </dd>
+              </div>
+              <div>
+                <dt>Validez</dt>
+                <dd class="quote-days">
+                  <input
+                    v-model="draft.valid_days"
+                    class="quote-edit"
+                    type="number"
+                    min="1"
+                    max="365"
+                    required
+                  />
+                  <span>días</span>
+                </dd>
+              </div>
+            </dl>
+            <div class="quote-tools no-print">
+              <label v-if="clientName.trim() && !matchedClient">
+                Nivel del cliente
+                <select v-model="newLevel" @change="draft.level = newLevel">
+                  <option value="1">N1</option>
+                  <option value="2">N2</option>
+                  <option value="3">N3</option>
+                </select>
+              </label>
+              <label>
+                Lista de precios
+                <select v-model="draft.level">
+                  <option value="1">N1</option>
+                  <option value="2">N2</option>
+                  <option value="3">N3</option>
+                </select>
+              </label>
+            </div>
+            <table class="quote-table">
+              <thead>
+                <tr>
+                  <th>Servicio</th>
+                  <th>Duración estimada</th>
+                  <th>Cantidad</th>
+                  <th>Precio</th>
+                  <th>Notas</th>
+                  <th class="no-print"><span class="sr-only">Quitar</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(line, index) in draft.lines" :key="index">
+                  <td class="quote-service">
+                    <input v-model="line.name" class="quote-edit" required />
+                    <select
+                      v-model="line.service_id"
+                      class="quote-pick no-print"
+                      @change="onService(line)"
+                    >
+                      <option value="">De la lista</option>
+                      <option v-for="service in services" :key="service.id" :value="service.id">
+                        {{ service.category }} · {{ service.name }}
+                      </option>
+                    </select>
+                  </td>
+                  <td>{{ durationOf(line.service_id) || '—' }}</td>
+                  <td>
+                    <input
+                      v-model="line.quantity"
+                      class="quote-edit"
+                      type="number"
+                      min="1"
+                      required
+                    />
+                  </td>
+                  <td>
+                    <span class="quote-peso">$</span>
+                    <input v-model="line.unit" class="quote-edit" inputmode="decimal" required />
+                  </td>
+                  <td>
+                    <textarea v-model="line.notes" class="quote-edit" rows="2" placeholder=" " />
+                  </td>
+                  <td class="no-print">
+                    <button
+                      class="quote-remove"
+                      type="button"
+                      aria-label="Quitar renglón"
+                      @click="draft.lines.splice(index, 1)"
+                    >
+                      ×
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <button
+              class="erp-ghost quote-add-line no-print"
+              type="button"
+              @click="draft.lines.push(blankLine())"
+            >
+              Agregar renglón
             </button>
-          </div>
-          <button
-            class="erp-ghost quote-add-line"
-            type="button"
-            @click="draft.lines.push(blankLine())"
-          >
-            Agregar renglón
-          </button>
-          <label class="admin-field quote-notes">
-            <span>Notas de la cotización</span>
-            <textarea v-model="draft.notes" rows="2" />
-          </label>
-          <p v-if="formError" class="admin-error">{{ formError }}</p>
-          <div class="price-dialog-actions">
+            <div class="quote-totals">
+              <p v-if="preview.discount">
+                <span>Subtotal</span>
+                <strong>{{ sheetMoney(preview.subtotal) }}</strong>
+              </p>
+              <p class="quote-discount no-print">
+                <span>Descuento (%)</span>
+                <input v-model="draft.discount" class="quote-edit" inputmode="decimal" />
+              </p>
+              <p v-if="preview.discount">
+                <span>Descuento</span>
+                <strong>{{ sheetMoney(preview.discount) }}</strong>
+              </p>
+              <p class="is-total">
+                <span>Total</span>
+                <strong>{{ sheetMoney(preview.total) }}</strong>
+              </p>
+            </div>
+            <textarea
+              v-model="draft.notes"
+              class="quote-edit quote-extra"
+              rows="2"
+              placeholder="Notas de la cotización"
+            />
+            <footer class="quote-fine">
+              <p>Precios en pesos mexicanos (MXN), IVA incluido.</p>
+              <p>
+                Cotización válida por {{ draft.valid_days }} días. El método de pago y los plazos se
+                estipulan en el contrato de prestación de servicios, por acuerdo del estudio y el
+                cliente.
+              </p>
+              <p>
+                Las jornadas incluidas son para grabación. La composición y los arreglos solo están
+                incluidos en los paquetes de Línea A.
+              </p>
+              <p>
+                Los paquetes de EP y álbum incluyen grabación de voces y de instrumentos como
+                guitarra y bajo. Los proyectos con batería acústica o banda completa en vivo se
+                cotizan por separado. Las jornadas adicionales se cobran a tarifa de jornada.
+              </p>
+              <p>
+                En los servicios que incluyen composición o beat making, el estudio participa como
+                coautor de la obra. Los porcentajes de composición y la propiedad del máster se
+                definen en contrato.
+              </p>
+            </footer>
+          </article>
+          <p v-if="formError" class="admin-error no-print">{{ formError }}</p>
+          <div class="price-dialog-actions no-print">
             <button class="erp-ghost quote-print" type="button" @click="printQuote">
               Imprimir
             </button>
@@ -450,48 +571,93 @@ await load()
       </div>
     </Teleport>
 
-    <div v-if="editing" class="quote-print-bar no-print">
+    <div v-if="editing && !dialogOpen" class="quote-print-bar no-print">
       <button class="erp-ghost" type="button" @click="printQuote">Imprimir</button>
     </div>
-    <article v-if="dialogOpen || editing" class="quote-sheet">
-      <p class="quote-brand">Cherry Studios</p>
-      <h2>Cotización</h2>
-      <p>
-        <strong>Cliente:</strong>
-        {{ matchedClient?.name || clientName.trim() || '—' }}
-      </p>
-      <p><strong>Proyecto:</strong> {{ draft.project_name || '—' }}</p>
-      <p><strong>Número:</strong> {{ editing?.number || 'Se asigna al guardar' }}</p>
-      <p><strong>Fecha:</strong> {{ draft.issued_on }}</p>
-      <p><strong>Validez:</strong> {{ draft.valid_days }} días</p>
-      <table class="erp-table">
+    <article v-if="editing && !dialogOpen" class="quote-sheet">
+      <header class="quote-mast">
+        <img src="/brand/logo-cherries.png" alt="" width="44" height="38" />
+        <p class="quote-brand">Cherry Studios</p>
+        <p class="quote-kicker">Cotización {{ editing?.number || '' }}</p>
+      </header>
+      <dl class="quote-meta">
+        <div>
+          <dt>Cliente</dt>
+          <dd>{{ matchedClient?.name || clientName.trim() || '—' }}</dd>
+        </div>
+        <div>
+          <dt>Proyecto</dt>
+          <dd>{{ draft.project_name || '—' }}</dd>
+        </div>
+        <div>
+          <dt>Número</dt>
+          <dd>{{ editing?.number || 'Se asigna al guardar' }}</dd>
+        </div>
+        <div>
+          <dt>Fecha</dt>
+          <dd>{{ longDate(draft.issued_on) }}</dd>
+        </div>
+        <div>
+          <dt>Validez</dt>
+          <dd>{{ draft.valid_days }} días</dd>
+        </div>
+      </dl>
+      <table class="quote-table">
         <thead>
           <tr>
             <th>Servicio</th>
+            <th>Duración estimada</th>
             <th>Cantidad</th>
-            <th>Precio unitario</th>
-            <th>Subtotal</th>
+            <th>Precio</th>
+            <th>Notas</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="(line, index) in preview.lines" :key="index">
-            <td>
-              {{ line.name || '—' }}
-              <div v-if="line.notes" class="erp-muted">{{ line.notes }}</div>
-            </td>
-            <td>{{ line.quantity }}</td>
-            <td>{{ line.unit || '—' }}</td>
-            <td>{{ money(line.subtotal) }}</td>
+            <td class="quote-service">{{ line.name || '—' }}</td>
+            <td>{{ durationOf(line.service_id) || '—' }}</td>
+            <td>{{ line.quantity || '—' }}</td>
+            <td>{{ priced(line.unit) }}</td>
+            <td>{{ line.notes || '—' }}</td>
           </tr>
         </tbody>
       </table>
-      <p><strong>Subtotal:</strong> {{ money(preview.subtotal) }}</p>
-      <p><strong>Descuento:</strong> {{ money(preview.discount) }}</p>
-      <p><strong>Total:</strong> {{ money(preview.total) }}</p>
-      <p class="finance-note">
-        Cotización válida por {{ draft.valid_days }} días. El método de pago y los plazos se
-        estipulan en el contrato de prestación de servicios, por acuerdo del estudio y el cliente.
-      </p>
+      <div class="quote-totals">
+        <p v-if="preview.discount">
+          <span>Subtotal</span>
+          <strong>{{ sheetMoney(preview.subtotal) }}</strong>
+        </p>
+        <p v-if="preview.discount">
+          <span>Descuento</span>
+          <strong>{{ sheetMoney(preview.discount) }}</strong>
+        </p>
+        <p class="is-total">
+          <span>Total</span>
+          <strong>{{ sheetMoney(preview.total) }}</strong>
+        </p>
+      </div>
+      <p v-if="draft.notes.trim()" class="quote-extra">{{ draft.notes }}</p>
+      <footer class="quote-fine">
+        <p>Precios en pesos mexicanos (MXN), IVA incluido.</p>
+        <p>
+          Cotización válida por {{ draft.valid_days }} días. El método de pago y los plazos se
+          estipulan en el contrato de prestación de servicios, por acuerdo del estudio y el cliente.
+        </p>
+        <p>
+          Las jornadas incluidas son para grabación. La composición y los arreglos solo están
+          incluidos en los paquetes de Línea A.
+        </p>
+        <p>
+          Los paquetes de EP y álbum incluyen grabación de voces y de instrumentos como guitarra y
+          bajo. Los proyectos con batería acústica o banda completa en vivo se cotizan por separado.
+          Las jornadas adicionales se cobran a tarifa de jornada.
+        </p>
+        <p>
+          En los servicios que incluyen composición o beat making, el estudio participa como coautor
+          de la obra. Los porcentajes de composición y la propiedad del máster se definen en
+          contrato.
+        </p>
+      </footer>
     </article>
   </div>
 </template>

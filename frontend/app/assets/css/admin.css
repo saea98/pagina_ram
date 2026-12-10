@@ -1828,18 +1828,316 @@ button.erp-name {
 }
 
 .quote-sheet {
-  margin-top: 12px;
-  padding: 24px;
-  border: 1px solid var(--line-faint);
-  border-radius: var(--radius-panel);
-  background: var(--surface);
+  max-width: 860px;
+  margin: 28px auto 0;
+  padding: 40px 36px 32px;
+  border: 0;
+  border-radius: 0;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 12px 32px rgba(61, 13, 17, 0.08);
+}
+
+.quote-mast {
+  text-align: center;
+}
+
+.quote-mast img {
+  width: 44px;
+  height: auto;
 }
 
 .quote-brand {
-  margin: 0;
+  margin: 8px 0 0;
+  color: var(--maroon);
   font-family: 'Fraunces', serif;
-  font-size: 1.6rem;
+  font-size: 2rem;
+  font-weight: 560;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.quote-kicker {
+  margin: 4px 0 0;
+  color: var(--cherry);
+  font-family: 'Fraunces', serif;
+  font-size: 1.15rem;
+  font-weight: 500;
+}
+
+.quote-meta {
+  display: grid;
+  grid-template-columns: 1.3fr 1.3fr 0.9fr 1.2fr 0.7fr;
+  gap: 14px 16px;
+  margin: 28px 0 22px;
+}
+
+.quote-meta div {
+  min-width: 0;
+}
+
+.quote-meta dt {
+  margin: 0;
+  color: var(--maroon);
+  font-size: 0.72rem;
   font-weight: 600;
+}
+
+.quote-meta dd {
+  margin: 3px 0 0;
+  font-weight: 500;
+}
+
+.quote-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.quote-table th {
+  padding: 10px 12px;
+  background: var(--maroon);
+  color: var(--cream);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.quote-table td {
+  padding: 12px;
+  vertical-align: top;
+  line-height: 1.4;
+}
+
+.quote-table tbody tr:nth-child(odd) td {
+  background: #fff;
+}
+
+.quote-table tbody tr:nth-child(even) td {
+  background: color-mix(in srgb, var(--page) 42%, #fff);
+}
+
+.quote-table th:nth-child(3),
+.quote-table td:nth-child(3) {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.quote-table th:nth-child(4),
+.quote-table td:nth-child(4) {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.quote-service {
+  color: var(--maroon);
+  font-weight: 600;
+}
+
+.quote-totals {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  margin-top: 16px;
+}
+
+.quote-totals p {
+  display: flex;
+  justify-content: space-between;
+  gap: 28px;
+  width: min(240px, 100%);
+  margin: 0;
+}
+
+.quote-totals .is-total {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--maroon);
+  color: var(--maroon);
+  font-family: 'Fraunces', serif;
+  font-size: 1.25rem;
+}
+
+.quote-extra {
+  margin: 18px 0 0;
+  white-space: pre-wrap;
+}
+
+.quote-fine {
+  margin-top: 28px;
+  color: var(--maroon-2);
+  font-size: 0.72rem;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.quote-fine p {
+  margin: 0 0 8px;
+}
+
+.admin-modal-panel.quote-preview {
+  display: flex;
+  flex-direction: column;
+  width: min(860px, 100%);
+  max-height: min(92dvh, 980px);
+  padding: 0;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #fff;
+}
+
+.quote-preview .quote-sheet {
+  flex: 1;
+  max-width: none;
+  margin: 0;
+  overflow: auto;
+  box-shadow: none;
+}
+
+.quote-preview .price-dialog-actions {
+  flex: none;
+  margin: 0;
+  padding: 12px 20px 16px;
+  border-top: 1px solid var(--line-faint);
+  background: #fff;
+}
+
+.quote-preview .admin-error {
+  flex: none;
+  padding: 0 20px;
+}
+
+.quote-edit {
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+}
+
+.quote-edit:focus {
+  outline: none;
+  border-bottom-color: var(--cherry);
+  background: color-mix(in srgb, var(--blush) 28%, transparent);
+}
+
+.quote-sheet textarea.quote-edit {
+  display: block;
+  resize: vertical;
+}
+
+.quote-date {
+  position: relative;
+}
+
+.quote-date input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.quote-date:focus-within span {
+  background: color-mix(in srgb, var(--blush) 28%, transparent);
+  box-shadow: inset 0 -1px 0 var(--cherry);
+}
+
+.quote-days {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.quote-days .quote-edit {
+  width: 3.2rem;
+}
+
+.quote-table td .quote-edit {
+  text-align: inherit;
+}
+
+.quote-table td:nth-child(3) .quote-edit {
+  width: 3rem;
+  margin-inline: auto;
+}
+
+.quote-table td:nth-child(4) .quote-edit {
+  width: 5.5rem;
+}
+
+.quote-peso {
+  margin-right: 2px;
+}
+
+.quote-edit[type='number'] {
+  appearance: textfield;
+}
+
+.quote-edit[type='number']::-webkit-outer-spin-button,
+.quote-edit[type='number']::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.quote-pick {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--maroon-2);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.quote-remove {
+  border: 0;
+  background: transparent;
+  color: var(--cherry);
+  font: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.quote-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: -6px 0 16px;
+  color: var(--maroon-2);
+  font-size: 0.75rem;
+}
+
+.quote-tools select {
+  margin-left: 6px;
+  padding: 0 0 1px;
+  border: 0;
+  border-bottom: 1px solid var(--line-light);
+  border-radius: 0;
+  background: transparent;
+  color: var(--maroon);
+  font: inherit;
+  font-weight: 600;
+}
+
+.quote-discount .quote-edit {
+  width: 4rem;
+  text-align: right;
+}
+
+.quote-totals .quote-discount {
+  align-items: baseline;
 }
 
 .price-group {
@@ -1897,6 +2195,10 @@ button.erp-name {
   .stock-fields {
     grid-template-columns: 1fr 1fr;
   }
+
+  .quote-meta {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 @media print {
@@ -1916,7 +2218,53 @@ button.erp-name {
   }
 
   .quote-sheet {
+    max-width: none;
+    margin: 0;
+    padding: 0;
     border: 0;
     background: #fff;
+    box-shadow: none;
+  }
+
+  .quote-table th,
+  .quote-table td {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  body:has(.admin-modal) {
+    overflow: visible;
+  }
+
+  .admin-modal {
+    position: static;
+    display: block;
+    background: #fff;
+  }
+
+  .admin-modal-panel.quote-preview {
+    max-height: none;
+    overflow: visible;
+    width: auto;
+    box-shadow: none;
+  }
+
+  .quote-preview .quote-sheet {
+    overflow: visible;
+  }
+
+  .quote-sheet .quote-edit,
+  .quote-sheet textarea.quote-edit {
+    border: 0;
+    background: transparent;
+    resize: none;
+  }
+
+  .quote-sheet textarea.quote-extra:placeholder-shown {
+    display: none;
+  }
+
+  body:has(.quote-preview) .admin-shell {
+    display: none !important;
   }
 }
