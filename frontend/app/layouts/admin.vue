@@ -274,7 +274,10 @@ async function logout() {
             <p v-if="isDetail" class="admin-kicker">{{ here }}</p>
             <h1 v-else class="admin-title">{{ here }}</h1>
           </div>
-          <NuxtLink v-if="inSite" class="erp-ghost" to="/" target="_blank">Ver el sitio</NuxtLink>
+          <div class="erp-head-actions">
+            <NuxtLink v-if="inSite" class="erp-ghost" to="/" target="_blank">Ver el sitio</NuxtLink>
+            <div id="admin-head-actions" />
+          </div>
         </header>
         <AdminSiteTabs v-if="inSite" />
         <slot />

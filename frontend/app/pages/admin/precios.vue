@@ -36,7 +36,9 @@ const inflationError = ref('')
 const saving = ref(false)
 const inflating = ref(false)
 const simulating = ref(false)
+const dialogOpen = ref(false)
 const editingId = ref('')
+const firstField = ref<HTMLInputElement | null>(null)
 const selected = ref<string[]>([])
 const inflation = reactive({ percent: '', note: '' })
 const form = reactive({
@@ -125,28 +127,33 @@ async function load() {
   }
 }
 
-function startEdit(item: ServiceItem) {
-  editingId.value = item.id
-  form.category = item.category
-  form.name = item.name
-  form.duration = item.duration ?? ''
-  form.notes = item.notes ?? ''
-  form.n1 = pesosInput(item.price_n1_cents)
-  form.n2 = pesosInput(item.price_n2_cents)
-  form.n3 = pesosInput(item.price_n3_cents)
+function fillForm(item: ServiceItem | null) {
+  editingId.value = item?.id ?? ''
+  form.category = item?.category ?? ''
+  form.name = item?.name ?? ''
+  form.duration = item?.duration ?? ''
+  form.notes = item?.notes ?? ''
+  form.n1 = pesosInput(item?.price_n1_cents ?? null)
+  form.n2 = pesosInput(item?.price_n2_cents ?? null)
+  form.n3 = pesosInput(item?.price_n3_cents ?? null)
   formError.value = ''
 }
 
-function resetForm() {
-  editingId.value = ''
-  form.category = ''
-  form.name = ''
-  form.duration = ''
-  form.notes = ''
-  form.n1 = ''
-  form.n2 = ''
-  form.n3 = ''
-  formError.value = ''
+async function openDialog(item: ServiceItem | null) {
+  fillForm(item)
+  dialogOpen.value = true
+  await nextTick()
+  firstField.value?.focus()
+}
+
+function dismissDialog() {
+  dialogOpen.value = false
+  fillForm(null)
+}
+
+function closeDialog() {
+  if (saving.value) return
+  dismissDialog()
 }
 
 function prices() {
@@ -184,7 +191,7 @@ async function save() {
       await adminFetch('/admin/catalog', { method: 'POST', body })
       toast.value = 'Servicio agregado.'
     }
-    resetForm()
+    dismissDialog()
     await load()
   } catch (error) {
     formError.value = adminErrorMessage(error)
@@ -230,7 +237,7 @@ async function remove(item: ServiceItem) {
   if (!confirm(`¿Quitar “${item.name}” de la lista?`)) return
   try {
     await adminFetch(`/admin/catalog/${item.id}`, { method: 'DELETE' })
-    if (editingId.value === item.id) resetForm()
+    if (editingId.value === item.id) closeDialog()
     toast.value = 'Servicio quitado de la lista.'
     await load()
   } catch (error) {
@@ -301,13 +308,15 @@ await load()
   <div>
     <p class="finance-note">
       Precios en pesos, IVA incluido. N1, N2 y N3 son los tres niveles de la lista. Un servicio
-      puede no tener N3. Doble clic en un dato para cambiarlo.
+      puede no tener N3. Doble clic cambia un dato. Editar abre el registro completo.
     </p>
-
-    <div v-if="!simulating" class="finance-actions">
-      <button class="erp-primary" type="button" @click="openInflation">Aplicar inflación</button>
-    </div>
-    <form v-else class="finance-form inflation-sim" @submit.prevent="applyInflation">
+    <Teleport to="#admin-head-actions">
+      <div v-if="!simulating" class="price-bar-actions">
+        <button class="erp-ghost" type="button" @click="openInflation">Aplicar inflación</button>
+        <button class="erp-primary" type="button" @click="openDialog(null)">Nuevo servicio</button>
+      </div>
+    </Teleport>
+    <form v-if="simulating" class="finance-form inflation-sim" @submit.prevent="applyInflation">
       <p class="finance-note">
         Escribe el porcentaje y revisa el precio nuevo debajo del actual. Quita la marca de los que
         no quieras cambiar. Al confirmar se actualiza la lista. Las cotizaciones ya hechas no
@@ -344,7 +353,7 @@ await load()
     </p>
 
     <p v-if="loadError" class="admin-error">{{ loadError }}</p>
-    <section v-for="group in groups" :key="group.category">
+    <section v-for="group in groups" :key="group.category" class="price-group">
       <h2>{{ group.category }}</h2>
       <div class="erp-table-wrap">
         <table class="erp-table">
@@ -441,7 +450,7 @@ await load()
               </td>
               <td v-if="!simulating">
                 <div class="erp-order">
-                  <button class="erp-icon" type="button" @click="startEdit(item)">Editar</button>
+                  <button class="erp-icon" type="button" @click="openDialog(item)">Editar</button>
                   <button class="erp-icon" type="button" @click="remove(item)">Quitar</button>
                 </div>
               </td>
@@ -451,43 +460,71 @@ await load()
       </div>
     </section>
 
-    <form class="account-edit" @submit.prevent="save">
-      <h2>{{ editing ? `Editar ${editing.name}` : 'Nuevo servicio' }}</h2>
-      <label class="admin-field">
-        <span>Categoría</span>
-        <input v-model="form.category" required />
-      </label>
-      <label class="admin-field">
-        <span>Servicio</span>
-        <input v-model="form.name" required />
-      </label>
-      <label class="admin-field">
-        <span>Duración</span>
-        <input v-model="form.duration" />
-      </label>
-      <label class="admin-field">
-        <span>Notas</span>
-        <textarea v-model="form.notes" rows="3" />
-      </label>
-      <label class="admin-field">
-        <span>Precio N1</span>
-        <input v-model="form.n1" inputmode="decimal" placeholder="Vacío si no aplica" />
-      </label>
-      <label class="admin-field">
-        <span>Precio N2</span>
-        <input v-model="form.n2" inputmode="decimal" />
-      </label>
-      <label class="admin-field">
-        <span>Precio N3</span>
-        <input v-model="form.n3" inputmode="decimal" />
-      </label>
-      <p v-if="formError" class="admin-error">{{ formError }}</p>
-      <div class="finance-actions">
-        <button class="erp-primary" type="submit" :disabled="saving">
-          {{ editing ? 'Guardar' : 'Agregar' }}
-        </button>
-        <button v-if="editing" class="erp-ghost" type="button" @click="resetForm">Cancelar</button>
+    <Teleport to="body">
+      <div
+        v-if="dialogOpen"
+        class="admin-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="price-dialog-title"
+        @keydown.esc="closeDialog"
+      >
+        <button
+          class="admin-modal-backdrop"
+          type="button"
+          aria-label="Cancelar"
+          @click="closeDialog"
+        />
+        <form class="admin-modal-panel is-wide" @submit.prevent="save">
+          <div class="admin-modal-head">
+            <h2 id="price-dialog-title">
+              {{ editing ? `Editar ${editing.name}` : 'Nuevo servicio' }}
+            </h2>
+          </div>
+          <div class="price-fields">
+            <label class="admin-field">
+              <span>Categoría</span>
+              <input ref="firstField" v-model="form.category" list="price-categories" required />
+              <datalist id="price-categories">
+                <option v-for="group in groups" :key="group.category" :value="group.category" />
+              </datalist>
+            </label>
+            <label class="admin-field">
+              <span>Servicio</span>
+              <input v-model="form.name" required />
+            </label>
+            <label class="admin-field">
+              <span>Duración</span>
+              <input v-model="form.duration" />
+            </label>
+            <label class="admin-field">
+              <span>Notas</span>
+              <input v-model="form.notes" />
+            </label>
+            <label class="admin-field">
+              <span>Precio N1</span>
+              <input v-model="form.n1" inputmode="decimal" placeholder="Vacío si no aplica" />
+            </label>
+            <label class="admin-field">
+              <span>Precio N2</span>
+              <input v-model="form.n2" inputmode="decimal" />
+            </label>
+            <label class="admin-field">
+              <span>Precio N3</span>
+              <input v-model="form.n3" inputmode="decimal" />
+            </label>
+          </div>
+          <p v-if="formError" class="admin-error">{{ formError }}</p>
+          <div class="price-dialog-actions">
+            <button class="erp-ghost" type="button" :disabled="saving" @click="closeDialog">
+              Cancelar
+            </button>
+            <button class="erp-primary" type="submit" :disabled="saving">
+              {{ saving ? 'Guardando…' : 'Guardar' }}
+            </button>
+          </div>
+        </form>
       </div>
-    </form>
+    </Teleport>
   </div>
 </template>

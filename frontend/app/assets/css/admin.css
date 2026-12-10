@@ -883,6 +883,14 @@ body:has(.admin-modal) {
   gap: 16px;
 }
 
+.erp-head-actions,
+.price-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .erp-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -1518,6 +1526,14 @@ button.erp-name {
   .erp-toolbar .admin-search {
     flex: 1 1 100%;
   }
+
+  .erp-head {
+    flex-wrap: wrap;
+  }
+
+  .erp-head-actions {
+    flex: 1 1 100%;
+  }
 }
 
 .phone-search {
@@ -1789,6 +1805,48 @@ button.erp-name {
   font-family: 'Fraunces', serif;
   font-size: 1.6rem;
   font-weight: 600;
+}
+
+.price-group {
+  margin-top: 28px;
+}
+
+.price-group h2 {
+  margin: 0 0 10px;
+  font-size: 1.25rem;
+}
+
+.admin-modal-panel.is-wide {
+  display: flex;
+  flex-direction: column;
+  width: min(1120px, 100%);
+}
+
+.price-fields {
+  display: grid;
+  grid-template-columns:
+    minmax(120px, 1.1fr) minmax(140px, 1.4fr) minmax(96px, 0.8fr) minmax(140px, 1.3fr)
+    repeat(3, minmax(88px, 0.7fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.price-fields .admin-field {
+  margin-bottom: 0;
+}
+
+.price-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 20px;
+}
+
+@media (max-width: 900px) {
+  .price-fields {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 @media print {
