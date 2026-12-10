@@ -1788,34 +1788,47 @@ button.erp-name {
   }
 }
 
-.quote-builder {
-  max-width: none;
+.quote-fields {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.5fr) minmax(150px, 1.2fr) repeat(4, minmax(100px, 0.75fr));
+  gap: 12px;
+  align-items: end;
 }
 
-.quote-builder .finance-actions {
-  align-items: flex-end;
+.quote-fields:has(.quote-level) {
+  grid-template-columns: minmax(160px, 1.4fr) 96px minmax(140px, 1.15fr) repeat(
+      4,
+      minmax(92px, 0.7fr)
+    );
 }
 
-.quote-builder .finance-actions .admin-field {
+.quote-fields .admin-field,
+.quote-notes {
+  min-width: 0;
   margin-bottom: 0;
 }
 
-.quote-add-client {
-  align-self: flex-end;
-  height: 48px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: var(--radius-input);
-  background: var(--cherry);
-  color: var(--cream);
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
+.quote-add-line {
+  align-self: flex-start;
+  margin-top: 12px;
+}
+
+.quote-notes {
+  margin-top: 12px;
+}
+
+.price-dialog-actions .quote-print {
+  margin-right: auto;
+}
+
+.quote-print-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 28px;
 }
 
 .quote-sheet {
-  margin-top: 32px;
+  margin-top: 12px;
   padding: 24px;
   border: 1px solid var(--line-faint);
   border-radius: var(--radius-panel);
@@ -1866,7 +1879,9 @@ button.erp-name {
 }
 
 @media (max-width: 900px) {
-  .price-fields {
+  .price-fields,
+  .quote-fields,
+  .quote-fields:has(.quote-level) {
     grid-template-columns: 1fr 1fr;
   }
 }

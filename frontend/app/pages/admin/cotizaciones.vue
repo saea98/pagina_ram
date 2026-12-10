@@ -57,9 +57,11 @@ const services = ref<ServiceItem[]>([])
 const loadError = ref('')
 const formError = ref('')
 const saving = ref(false)
+const dialogOpen = ref(false)
 const editingId = ref('')
-const clientPick = ref('')
-const newClient = reactive({ name: '', level: '2' })
+const clientName = ref('')
+const newLevel = ref('2')
+const firstField = ref<HTMLInputElement | null>(null)
 const draft = reactive({
   project_name: '',
   level: '2',
@@ -71,6 +73,11 @@ const draft = reactive({
 })
 
 const editing = computed(() => quotes.value.find((item) => item.id === editingId.value) ?? null)
+const matchedClient = computed(() => {
+  const name = clientName.value.trim().toLocaleLowerCase('es-MX')
+  if (!name) return null
+  return clients.value.find((item) => item.name.trim().toLocaleLowerCase('es-MX') === name) ?? null
+})
 const preview = computed(() => {
   const lines = draft.lines.map((line) => {
     const quantity = Number(line.quantity)
@@ -112,7 +119,8 @@ function blankLine(): DraftLine {
 
 function resetDraft() {
   editingId.value = ''
-  clientPick.value = ''
+  clientName.value = ''
+  newLevel.value = '2'
   draft.project_name = ''
   draft.level = '2'
   draft.discount = '0'
@@ -138,10 +146,27 @@ async function load() {
   }
 }
 
-function onClient() {
-  const client = clients.value.find((item) => item.id === clientPick.value)
+function onClientName(event: Event) {
+  const value = event.target instanceof HTMLInputElement ? event.target.value : ''
+  const name = value.trim().toLocaleLowerCase('es-MX')
+  if (!name) return
+  const client = clients.value.find((item) => item.name.trim().toLocaleLowerCase('es-MX') === name)
   if (!client) return
   draft.level = String(client.level)
+}
+
+async function openDialog(quote: Quote | null) {
+  if (quote) startEdit(quote)
+  else resetDraft()
+  dialogOpen.value = true
+  await nextTick()
+  firstField.value?.focus()
+}
+
+function closeDialog() {
+  if (saving.value) return
+  dialogOpen.value = false
+  resetDraft()
 }
 
 function onService(line: DraftLine) {
@@ -155,7 +180,7 @@ function onService(line: DraftLine) {
 
 function startEdit(quote: Quote) {
   editingId.value = quote.id
-  clientPick.value = quote.client_id ?? ''
+  clientName.value = quote.client_name
   draft.project_name = quote.project_name
   draft.level = String(quote.level)
   draft.discount = String(quote.discount_hundredths / 100)
@@ -172,32 +197,24 @@ function startEdit(quote: Quote) {
   formError.value = ''
 }
 
-async function addClient() {
-  const level = Number(newClient.level)
-  if (!newClient.name.trim()) {
-    formError.value = 'Escribe el nombre del cliente.'
-    return
-  }
-  try {
-    const created = await adminFetch<{ id: string }>('/admin/clients', {
-      method: 'POST',
-      body: { name: newClient.name.trim(), level },
-    })
-    newClient.name = ''
-    clientPick.value = created.id
-    draft.level = String(level)
-    toast.value = 'Cliente agregado.'
-    await load()
-  } catch (error) {
-    formError.value = adminErrorMessage(error)
-  }
+async function ensureClient() {
+  const typed = clientName.value.trim()
+  const existing = matchedClient.value
+  if (existing) return { id: existing.id, name: existing.name }
+  const created = await adminFetch<{ id: string }>('/admin/clients', {
+    method: 'POST',
+    body: { name: typed, level: Number(newLevel.value) },
+  })
+  clients.value = [
+    ...clients.value,
+    { id: created.id, name: typed, level: Number(newLevel.value) },
+  ].sort((a, b) => a.name.localeCompare(b.name, 'es'))
+  return { id: created.id, name: typed }
 }
 
 async function save() {
-  const client = clients.value.find((item) => item.id === clientPick.value)
-  const clientName = client?.name
-  if (!clientName || !draft.project_name.trim()) {
-    formError.value = 'Elige un cliente y escribe el proyecto.'
+  if (!clientName.value.trim() || !draft.project_name.trim()) {
+    formError.value = 'Elige un cliente o escribe uno nuevo, y el proyecto.'
     return
   }
   const lines = []
@@ -223,29 +240,32 @@ async function save() {
   }
   saving.value = true
   formError.value = ''
-  const body = {
-    client_id: client?.id ?? null,
-    client_name: clientName,
-    project_name: draft.project_name.trim(),
-    level: Number(draft.level),
-    discount_percent: discount,
-    issued_on: draft.issued_on,
-    valid_days: Number(draft.valid_days),
-    notes: draft.notes.trim() || null,
-    lines,
-  }
   try {
-    if (editing.value) {
-      await adminFetch(`/admin/quotes/${editing.value.id}`, { method: 'PUT', body })
+    const client = await ensureClient()
+    const body = {
+      client_id: client.id,
+      client_name: client.name,
+      project_name: draft.project_name.trim(),
+      level: Number(draft.level),
+      discount_percent: discount,
+      issued_on: draft.issued_on,
+      valid_days: Number(draft.valid_days),
+      notes: draft.notes.trim() || null,
+      lines,
+    }
+    const quoteId = editing.value?.id
+    if (quoteId) {
+      await adminFetch(`/admin/quotes/${quoteId}`, { method: 'PUT', body })
       toast.value = 'Cotización actualizada.'
-      await load()
     } else {
       const created = await adminFetch<{ id: string }>('/admin/quotes', { method: 'POST', body })
       toast.value = 'Cotización creada.'
-      await load()
-      const saved = quotes.value.find((item) => item.id === created.id)
-      if (saved) startEdit(saved)
+      editingId.value = created.id
     }
+    await load()
+    const saved = quotes.value.find((item) => item.id === editingId.value)
+    if (saved) startEdit(saved)
+    dialogOpen.value = false
   } catch (error) {
     formError.value = adminErrorMessage(error)
   } finally {
@@ -268,6 +288,9 @@ await load()
       de guardarla.
     </p>
     <p v-if="loadError" class="admin-error no-print">{{ loadError }}</p>
+    <Teleport to="#admin-head-actions">
+      <button class="erp-primary" type="button" @click="openDialog(null)">Nueva cotización</button>
+    </Teleport>
 
     <div v-if="quotes.length" class="erp-table-wrap no-print">
       <table class="erp-table">
@@ -291,115 +314,151 @@ await load()
             <td>N{{ quote.level }}</td>
             <td>{{ money(quote.total_cents) }}</td>
             <td>
-              <button class="erp-icon" type="button" @click="startEdit(quote)">Abrir</button>
+              <button class="erp-icon" type="button" @click="openDialog(quote)">Abrir</button>
             </td>
           </tr>
         </tbody>
       </table>
     </div>
 
-    <form class="account-edit quote-builder no-print" @submit.prevent="save">
-      <h2>{{ editing ? editing.number : 'Nueva cotización' }}</h2>
-      <label class="admin-field">
-        <span>Cliente</span>
-        <select v-model="clientPick" @change="onClient">
-          <option value="">Elige</option>
-          <option v-for="client in clients" :key="client.id" :value="client.id">
-            {{ client.name }} · N{{ client.level }}
-          </option>
-        </select>
-      </label>
-      <div class="finance-actions">
-        <label class="admin-field">
-          <span>Cliente nuevo</span>
-          <input v-model="newClient.name" />
-        </label>
-        <label class="admin-field">
-          <span>Nivel</span>
-          <select v-model="newClient.level">
-            <option value="1">N1</option>
-            <option value="2">N2</option>
-            <option value="3">N3</option>
-          </select>
-        </label>
-        <button class="quote-add-client" type="button" @click="addClient">Agregar cliente</button>
-      </div>
-      <label class="admin-field">
-        <span>Proyecto</span>
-        <input v-model="draft.project_name" required />
-      </label>
-      <label class="admin-field">
-        <span>Lista de precios</span>
-        <select v-model="draft.level">
-          <option value="1">N1</option>
-          <option value="2">N2</option>
-          <option value="3">N3</option>
-        </select>
-      </label>
-      <label class="admin-field">
-        <span>Fecha</span>
-        <input v-model="draft.issued_on" type="date" required />
-      </label>
-      <label class="admin-field">
-        <span>Validez (días)</span>
-        <input v-model="draft.valid_days" type="number" min="1" max="365" required />
-      </label>
-      <label class="admin-field">
-        <span>Descuento (%)</span>
-        <input v-model="draft.discount" inputmode="decimal" />
-      </label>
+    <Teleport to="body">
+      <div
+        v-if="dialogOpen"
+        class="admin-modal no-print"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="quote-dialog-title"
+        @keydown.esc="closeDialog"
+      >
+        <button
+          class="admin-modal-backdrop"
+          type="button"
+          aria-label="Cancelar"
+          @click="closeDialog"
+        />
+        <form class="admin-modal-panel is-wide" @submit.prevent="save">
+          <div class="admin-modal-head">
+            <h2 id="quote-dialog-title">
+              {{ editing ? editing.number : 'Nueva cotización' }}
+            </h2>
+          </div>
+          <div class="quote-fields">
+            <label class="admin-field">
+              <span>Cliente</span>
+              <input
+                ref="firstField"
+                v-model="clientName"
+                list="quote-clients"
+                autocomplete="off"
+                required
+                @input="onClientName"
+              />
+              <datalist id="quote-clients">
+                <option v-for="client in clients" :key="client.id" :value="client.name">
+                  N{{ client.level }}
+                </option>
+              </datalist>
+            </label>
+            <label v-if="clientName.trim() && !matchedClient" class="admin-field quote-level">
+              <span>Nivel</span>
+              <select v-model="newLevel" @change="draft.level = newLevel">
+                <option value="1">N1</option>
+                <option value="2">N2</option>
+                <option value="3">N3</option>
+              </select>
+            </label>
+            <label class="admin-field">
+              <span>Proyecto</span>
+              <input v-model="draft.project_name" required />
+            </label>
+            <label class="admin-field">
+              <span>Lista de precios</span>
+              <select v-model="draft.level">
+                <option value="1">N1</option>
+                <option value="2">N2</option>
+                <option value="3">N3</option>
+              </select>
+            </label>
+            <label class="admin-field">
+              <span>Fecha</span>
+              <input v-model="draft.issued_on" type="date" required />
+            </label>
+            <label class="admin-field">
+              <span>Validez (días)</span>
+              <input v-model="draft.valid_days" type="number" min="1" max="365" required />
+            </label>
+            <label class="admin-field">
+              <span>Descuento (%)</span>
+              <input v-model="draft.discount" inputmode="decimal" />
+            </label>
+          </div>
 
-      <div v-for="(line, index) in draft.lines" :key="index" class="finance-entry">
-        <label class="admin-field">
-          <span>Servicio de la lista</span>
-          <select v-model="line.service_id" @change="onService(line)">
-            <option value="">Escribirlo</option>
-            <option v-for="service in services" :key="service.id" :value="service.id">
-              {{ service.category }} · {{ service.name }}
-            </option>
-          </select>
-        </label>
-        <label class="admin-field">
-          <span>Concepto</span>
-          <input v-model="line.name" required />
-        </label>
-        <label class="admin-field">
-          <span>Cantidad</span>
-          <input v-model="line.quantity" type="number" min="1" required />
-        </label>
-        <label class="admin-field">
-          <span>Precio unitario</span>
-          <input v-model="line.unit" inputmode="decimal" required />
-        </label>
-        <label class="admin-field">
-          <span>Notas</span>
-          <input v-model="line.notes" />
-        </label>
-        <button class="erp-ghost" type="button" @click="draft.lines.splice(index, 1)">
-          Quitar renglón
-        </button>
+          <div v-for="(line, index) in draft.lines" :key="index" class="finance-entry">
+            <label class="admin-field">
+              <span>Servicio de la lista</span>
+              <select v-model="line.service_id" @change="onService(line)">
+                <option value="">Escribirlo</option>
+                <option v-for="service in services" :key="service.id" :value="service.id">
+                  {{ service.category }} · {{ service.name }}
+                </option>
+              </select>
+            </label>
+            <label class="admin-field">
+              <span>Concepto</span>
+              <input v-model="line.name" required />
+            </label>
+            <label class="admin-field">
+              <span>Cantidad</span>
+              <input v-model="line.quantity" type="number" min="1" required />
+            </label>
+            <label class="admin-field">
+              <span>Precio unitario</span>
+              <input v-model="line.unit" inputmode="decimal" required />
+            </label>
+            <label class="admin-field">
+              <span>Notas</span>
+              <input v-model="line.notes" />
+            </label>
+            <button class="erp-ghost" type="button" @click="draft.lines.splice(index, 1)">
+              Quitar renglón
+            </button>
+          </div>
+          <button
+            class="erp-ghost quote-add-line"
+            type="button"
+            @click="draft.lines.push(blankLine())"
+          >
+            Agregar renglón
+          </button>
+          <label class="admin-field quote-notes">
+            <span>Notas de la cotización</span>
+            <textarea v-model="draft.notes" rows="2" />
+          </label>
+          <p v-if="formError" class="admin-error">{{ formError }}</p>
+          <div class="price-dialog-actions">
+            <button class="erp-ghost quote-print" type="button" @click="printQuote">
+              Imprimir
+            </button>
+            <button class="erp-ghost" type="button" :disabled="saving" @click="closeDialog">
+              Cancelar
+            </button>
+            <button class="erp-primary" type="submit" :disabled="saving">
+              {{ saving ? 'Guardando…' : 'Guardar' }}
+            </button>
+          </div>
+        </form>
       </div>
-      <button class="erp-ghost" type="button" @click="draft.lines.push(blankLine())">
-        Agregar renglón
-      </button>
-      <label class="admin-field">
-        <span>Notas de la cotización</span>
-        <textarea v-model="draft.notes" rows="2" />
-      </label>
-      <p v-if="formError" class="admin-error">{{ formError }}</p>
-      <div class="finance-actions">
-        <button class="erp-primary" type="submit" :disabled="saving">Guardar</button>
-        <button class="erp-ghost" type="button" @click="resetDraft">Limpiar</button>
-        <button class="erp-ghost" type="button" @click="printQuote">Imprimir</button>
-      </div>
-    </form>
+    </Teleport>
 
-    <article class="quote-sheet">
+    <div v-if="editing" class="quote-print-bar no-print">
+      <button class="erp-ghost" type="button" @click="printQuote">Imprimir</button>
+    </div>
+    <article v-if="dialogOpen || editing" class="quote-sheet">
       <p class="quote-brand">Cherry Studios</p>
       <h2>Cotización</h2>
       <p>
         <strong>Cliente:</strong>
-        {{ clients.find((item) => item.id === clientPick)?.name || editing?.client_name || '—' }}
+        {{ matchedClient?.name || clientName.trim() || '—' }}
       </p>
       <p><strong>Proyecto:</strong> {{ draft.project_name || '—' }}</p>
       <p><strong>Número:</strong> {{ editing?.number || 'Se asigna al guardar' }}</p>
