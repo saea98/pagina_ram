@@ -48,6 +48,7 @@ interface DraftLine {
   quantity: string
   unit: string
   notes: string
+  level: string
 }
 
 const pesos = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' })
@@ -63,6 +64,7 @@ const editingId = ref('')
 const clientName = ref('')
 const newLevel = ref('2')
 const firstField = ref<HTMLInputElement | null>(null)
+const openLine = ref(-1)
 const draft = reactive({
   project_name: '',
   level: '2',
@@ -144,7 +146,7 @@ function priceOf(service: ServiceItem, level: string) {
 }
 
 function blankLine(): DraftLine {
-  return { service_id: '', name: '', quantity: '1', unit: '', notes: '' }
+  return { service_id: '', name: '', quantity: '1', unit: '', notes: '', level: draft.level }
 }
 
 function resetDraft() {
@@ -196,16 +198,41 @@ async function openDialog(quote: Quote | null) {
 function closeDialog() {
   if (saving.value) return
   dialogOpen.value = false
+  openLine.value = -1
   resetDraft()
 }
 
-function onService(line: DraftLine) {
+function suggestions(line: DraftLine) {
+  const query = line.name.trim().toLocaleLowerCase('es-MX')
+  return services.value.filter((service) => {
+    if (!query) return true
+    return `${service.category} ${service.name}`.toLocaleLowerCase('es-MX').includes(query)
+  })
+}
+
+function applyServicePrice(line: DraftLine) {
   const service = services.value.find((item) => item.id === line.service_id)
   if (!service) return
-  line.name = service.name
-  const cents = priceOf(service, draft.level)
+  const cents = priceOf(service, line.level)
   line.unit = cents == null ? '' : String(cents / 100)
+}
+
+function pickService(line: DraftLine, service: ServiceItem) {
+  line.service_id = service.id
+  line.name = service.name
+  applyServicePrice(line)
   if (!line.notes && service.notes) line.notes = service.notes
+  openLine.value = -1
+}
+
+function setLineLevel(line: DraftLine, level: string) {
+  line.level = level
+  applyServicePrice(line)
+}
+
+function priceLabel(service: ServiceItem, level: string) {
+  const cents = priceOf(service, level)
+  return cents == null ? '—' : sheetMoney(cents)
 }
 
 function startEdit(quote: Quote) {
@@ -223,6 +250,7 @@ function startEdit(quote: Quote) {
     quantity: String(line.quantity),
     unit: String(line.unit_cents / 100),
     notes: line.notes ?? '',
+    level: String(quote.level),
   }))
   formError.value = ''
 }
@@ -370,10 +398,12 @@ await load()
           <article class="quote-sheet">
             <header class="quote-mast">
               <img src="/brand/logo-cherries.png" alt="" width="44" height="38" />
-              <p class="quote-brand">Cherry Studios</p>
-              <p id="quote-dialog-title" class="quote-kicker">
-                Cotización {{ editing?.number || '' }}
-              </p>
+              <div class="quote-titles">
+                <p class="quote-brand">Cherry Studios</p>
+                <p id="quote-dialog-title" class="quote-kicker">
+                  Cotización {{ editing?.number || '' }}
+                </p>
+              </div>
             </header>
             <dl class="quote-meta">
               <div>
@@ -459,17 +489,36 @@ await load()
               <tbody>
                 <tr v-for="(line, index) in draft.lines" :key="index">
                   <td class="quote-service">
-                    <input v-model="line.name" class="quote-edit" required />
-                    <select
-                      v-model="line.service_id"
-                      class="quote-pick no-print"
-                      @change="onService(line)"
-                    >
-                      <option value="">De la lista</option>
-                      <option v-for="service in services" :key="service.id" :value="service.id">
-                        {{ service.category }} · {{ service.name }}
-                      </option>
-                    </select>
+                    <input
+                      v-model="line.name"
+                      class="quote-edit"
+                      required
+                      autocomplete="off"
+                      @focus="openLine = index"
+                      @blur="openLine = -1"
+                    />
+                    <div class="quote-levels no-print" role="group" aria-label="Nivel de precio">
+                      <button
+                        v-for="level in ['1', '2', '3']"
+                        :key="level"
+                        type="button"
+                        :class="{ 'is-on': line.level === level }"
+                        @mousedown.prevent="setLineLevel(line, level)"
+                      >
+                        N{{ level }}
+                      </button>
+                    </div>
+                    <ul v-if="openLine === index" class="quote-suggest no-print" role="listbox">
+                      <li v-for="service in suggestions(line)" :key="service.id">
+                        <button type="button" @mousedown.prevent="pickService(line, service)">
+                          <strong>{{ service.category }} · {{ service.name }}</strong>
+                          <em>{{ priceLabel(service, line.level) }}</em>
+                        </button>
+                      </li>
+                      <li v-if="!suggestions(line).length" class="quote-suggest-empty">
+                        Sin coincidencias
+                      </li>
+                    </ul>
                   </td>
                   <td>{{ durationOf(line.service_id) || '—' }}</td>
                   <td>
@@ -577,8 +626,10 @@ await load()
     <article v-if="editing && !dialogOpen" class="quote-sheet">
       <header class="quote-mast">
         <img src="/brand/logo-cherries.png" alt="" width="44" height="38" />
-        <p class="quote-brand">Cherry Studios</p>
-        <p class="quote-kicker">Cotización {{ editing?.number || '' }}</p>
+        <div class="quote-titles">
+          <p class="quote-brand">Cherry Studios</p>
+          <p class="quote-kicker">Cotización {{ editing?.number || '' }}</p>
+        </div>
       </header>
       <dl class="quote-meta">
         <div>

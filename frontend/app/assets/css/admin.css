@@ -1839,16 +1839,21 @@ button.erp-name {
 }
 
 .quote-mast {
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: left;
 }
 
 .quote-mast img {
   width: 44px;
   height: auto;
+  flex: none;
 }
 
 .quote-brand {
-  margin: 8px 0 0;
+  margin: 0;
   color: var(--maroon);
   font-family: 'Fraunces', serif;
   font-size: 2rem;
@@ -1931,8 +1936,95 @@ button.erp-name {
 }
 
 .quote-service {
+  position: relative;
   color: var(--maroon);
   font-weight: 600;
+}
+
+.quote-levels {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.quote-levels button {
+  min-height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--line-light);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--maroon);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.quote-levels button.is-on {
+  border-color: var(--cherry);
+  background: var(--cherry);
+  color: var(--cream);
+}
+
+.quote-suggest {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% - 4px);
+  left: 8px;
+  right: 8px;
+  max-height: 242px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--line-light);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 10px 24px rgba(61, 13, 17, 0.14);
+}
+
+.quote-suggest button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.quote-suggest button:hover,
+.quote-suggest button:focus-visible {
+  background: color-mix(in srgb, var(--page) 45%, #fff);
+}
+
+.quote-suggest button strong {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quote-suggest button em {
+  flex: none;
+  color: var(--maroon);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.quote-suggest-empty {
+  padding: 8px;
+  color: var(--maroon-2);
+  font-size: 0.8rem;
 }
 
 .quote-totals {
@@ -2085,19 +2177,6 @@ button.erp-name {
 .quote-edit[type='number']::-webkit-inner-spin-button {
   margin: 0;
   -webkit-appearance: none;
-}
-
-.quote-pick {
-  display: block;
-  width: 100%;
-  margin-top: 6px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--maroon-2);
-  font: inherit;
-  font-size: 0.75rem;
-  font-weight: 500;
 }
 
 .quote-remove {
