@@ -405,7 +405,7 @@ await Promise.all([loadFinance(), loadAgenda(), loadPieces()])
         <section>
           <div class="dash-head">
             <h2>Lo ganado en {{ monthLabel(month) }}</h2>
-            <NuxtLink class="erp-ghost" to="/admin/finanzas">Ver finanzas</NuxtLink>
+            <NuxtLink class="erp-primary" to="/admin/finanzas">Ver finanzas</NuxtLink>
           </div>
           <p v-if="finance && !earned.length" class="admin-hint">
             Este mes todavía no hay movimientos.
@@ -486,7 +486,7 @@ await Promise.all([loadFinance(), loadAgenda(), loadPieces()])
                 <template v-if="overdueCount"> · {{ overdueCount }} vencidos</template>
               </span>
             </h2>
-            <NuxtLink class="erp-ghost" to="/admin/agenda">Ver la agenda</NuxtLink>
+            <NuxtLink class="erp-primary" to="/admin/agenda">Ver la agenda</NuxtLink>
           </div>
           <p class="finance-note">Doble clic en un dato del pendiente para cambiarlo.</p>
           <p v-if="agendaError" class="admin-error">{{ agendaError }}</p>
