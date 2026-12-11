@@ -261,7 +261,7 @@ await load()
     <p v-if="loadError" class="admin-error">{{ loadError }}</p>
 
     <template v-if="report">
-      <section class="admin-stats">
+      <section class="admin-stats dash-kpis">
         <article class="admin-stat">
           <span>Cobrado</span>
           <b>{{ money(report.settlement.income_cents) }}</b>
