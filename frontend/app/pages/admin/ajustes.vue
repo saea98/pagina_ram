@@ -74,7 +74,7 @@ async function save() {
 <template>
   <div>
     <p class="admin-lede">Textos, fotos y datos de contacto del sitio.</p>
-    <div class="admin-tabs" role="tablist">
+    <div class="admin-tabs site-edit-tabs" role="tablist">
       <button
         v-for="[key, label] in tabs"
         v-show="key !== 'funciones' || user?.role === 'superadmin'"
