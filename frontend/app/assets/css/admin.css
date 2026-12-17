@@ -1862,17 +1862,20 @@ button.erp-name {
 }
 
 .quote-mast {
-  display: flex;
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
   align-items: center;
-  justify-content: center;
-  gap: 14px;
-  text-align: left;
+  column-gap: 14px;
 }
 
 .quote-mast img {
   width: 44px;
   height: auto;
-  flex: none;
+}
+
+.quote-titles {
+  grid-column: 2;
+  text-align: center;
 }
 
 .quote-brand {
