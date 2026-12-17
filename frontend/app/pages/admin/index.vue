@@ -77,6 +77,7 @@ function mexicoToday() {
 }
 
 const month = ref(mexicoToday().slice(0, 7))
+const shownMonth = ref(month.value)
 const finance = ref<FinanceMonth | null>(null)
 const agenda = ref<AgendaList | null>(null)
 const pieces = ref<Stats['top_pieces']>([])
@@ -101,12 +102,19 @@ function money(cents: number) {
   return pesos.format(cents / 100)
 }
 
+function isMonth(value: string) {
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(value)
+}
+
 function monthLabel(value: string) {
+  const source = isMonth(value) ? value : shownMonth.value
+  const date = new Date(`${source}-01T00:00:00Z`)
+  if (Number.isNaN(date.getTime())) return source
   const label = new Intl.DateTimeFormat('es-MX', {
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',
-  }).format(new Date(`${value}-01T00:00:00Z`))
+  }).format(date)
   return label.charAt(0).toUpperCase() + label.slice(1)
 }
 
@@ -119,6 +127,7 @@ function when(iso: string) {
 }
 
 async function loadFinance() {
+  if (!isMonth(month.value)) return
   financeError.value = ''
   try {
     finance.value = await adminFetch<FinanceMonth>('/admin/finance', {
@@ -189,7 +198,9 @@ async function toggleDone(item: AgendaItem) {
   }
 }
 
-watch(month, () => {
+watch(month, (value) => {
+  if (!isMonth(value)) return
+  shownMonth.value = value
   void loadFinance()
 })
 
@@ -264,14 +275,14 @@ await Promise.all([loadFinance(), loadAgenda(), loadPieces()])
       <section class="phone-card">
         <div class="phone-card-head">
           <h2>Resumen</h2>
-          <span class="phone-pill">{{ monthLabel(month) }}</span>
+          <span class="phone-pill">{{ monthLabel(shownMonth) }}</span>
         </div>
         <p v-if="!earned.length" class="admin-hint">Este mes todavía no hay movimientos.</p>
         <div
           v-else
           class="phone-chart"
           role="img"
-          :aria-label="`Ingresos por proyecto en ${monthLabel(month)}`"
+          :aria-label="`Ingresos por proyecto en ${monthLabel(shownMonth)}`"
         >
           <div class="phone-axis" aria-hidden="true">
             <span>{{ money(chartMax) }}</span>
@@ -404,7 +415,7 @@ await Promise.all([loadFinance(), loadAgenda(), loadPieces()])
       <div class="dash-grid">
         <section>
           <div class="dash-head">
-            <h2>Lo ganado en {{ monthLabel(month) }}</h2>
+            <h2>Lo ganado en {{ monthLabel(shownMonth) }}</h2>
             <NuxtLink class="erp-primary" to="/admin/finanzas">Ver finanzas</NuxtLink>
           </div>
           <p v-if="finance && !earned.length" class="admin-hint">
